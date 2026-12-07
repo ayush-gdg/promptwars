@@ -1,0 +1,262 @@
+================================================================================
+TRIPSPLIT - WORK TRACKER
+================================================================================
+Legend: [x] done   [~] in progress   [ ] pending   [!] blocked (needs user/cloud)
+
+Working directory: /home/ayush/Desktop/PromptWars only.
+Status: local implementation COMPLETE (including account signup/login);
+live database still needs supabase/accounts.sql before accounts work.
+
+--------------------------------------------------------------------------------
+MY TASKS (implementation)
+--------------------------------------------------------------------------------
+
+P0 - SCAFFOLD
+[x] Read and digest the problem statement PDF
+[x] Write Implementation Plan.txt (full plan, including country/currency)
+[x] Create Tasks.txt work tracker
+[x] Scaffold Next.js 16 + TypeScript + Tailwind v4 (package.json, tsconfig,
+    next.config.ts, postcss.config.mjs, .env.example, .gitignore)
+[x] app/globals.css: paper/ink design tokens, ruled-paper texture, buttons,
+    fields, tags, avatars, sheet, tabs, toast, skeletons
+[x] app/layout.tsx: Instrument Serif + DM Sans + JetBrains Mono via next/font
+[x] supabase/schema.sql: tables, separate member_tokens table (tokens hidden
+    from anonymous readers), indexes, RLS read policies, Realtime publication
+[x] supabase/seed-demo.sql: direct-seed alternative to POST /api/demo
+[x] Confirmed Next.js 16 conventions against bundled docs in
+    node_modules/next/dist/docs (route handlers + async dynamic-route params)
+
+P1 - CORE PLUMBING
+[x] lib/types.ts, lib/countries.ts (100+ countries, ISO minor digits, flags),
+    lib/format.ts (Intl formatting, string-based major→minor conversion)
+[x] lib/supabase/server.ts (service role), lib/supabase/client.ts (Realtime),
+    lib/auth.ts (bearer token → member, admin check), lib/http.ts
+[x] lib/money.ts, lib/eligibility.ts, lib/balances.ts, lib/settlement.ts,
+    lib/analysis.ts, lib/server-helpers.ts (snapshot, codes, tokens, activity)
+[x] lib/demo.ts: seeded Rajasthan trip via API
+[x] lib/client.ts: SWR hooks with token-aware fetch + Realtime bridge
+[x] tests/logic.test.ts: 10 passing tests (currency, rounding, eligibility,
+    late join, early leave, overrides, self-payment, §9 worked example,
+    debt simplification)
+[x] API routes: countries, health, trips create/lookup/get/patch, members
+    join/list/patch, stops CRUD+reorder, expenses CRUD+overrides, analysis, demo
+[x] Exact-amount edits persist on PATCH; overrides preserved and admin-gated
+
+P2 - UI KIT + SHELL
+[x] components/ui.tsx: Button, Field, SelectField, TextArea, Tag, Avatar,
+    Sheet, Skeleton, EmptyState, ToastProvider, ConfirmDialog
+[x] Landing page: create trip with searchable country picker + currency
+    preview, join by code, one-click demo trip
+[x] Join page: name → member token → redirect
+[x] TripHeader: ticket-stub rail, flag/currency, join-code copy, avatars,
+    admin close-trip, members toggle
+[x] MembersPanel: invite link, role changes, mark left/rejoin
+[x] SWR polling (5s) + optional Realtime push + refresh on write
+
+P3 - FEATURE TABS
+[x] RouteTab: transit diagram with mode-encoded leg lines, stop CRUD,
+    up/down reorder, middle insertion, times/stay/notes, Google Maps link
+[x] ExpensesTab: date-grouped ledger, quick-add sheet, category chips,
+    equal/exact, fixed costs, split-with chips, admin overrides, edit/delete
+[x] BalancesTab: net statement with paid/consumed per member
+[x] SettleTab: stat cards, hand-drawn SVG donut, CSS day bars,
+    paid-vs-consumed bars, settlement rows, copy summary, CSV export
+
+P4 - FINISH
+[x] README.md (overview, features, stack, setup, env, logic, extras, limits)
+[x] Verification: 10/10 tests pass; tsc --noEmit clean; next build succeeds
+[x] Local smoke test: /, /api/countries, /api/health, /join/[code],
+    /trips/[code] all return HTTP 200
+[x] Missing Supabase env returns clear HTTP 503 with setup instructions
+[x] Section 5 edge-case behaviour reviewed in code (late join, early leave,
+    partial split, self-payment, rounding, circular debt, concurrent edits,
+    stop insertion, mode changes)
+[x] Branding reverted to TripSplit per user request (UI copy, metadata,
+    package name, CSV download, localStorage keys now tripsplit.* with a
+    promptwars.* fallback); database table names unchanged, seed data valid
+
+P5 - MATERIAL 3 REDESIGN
+[x] Replaced paper/ink tokens with Material 3 colour roles (tonal palette,
+    state layers, elevation, M3 shapes) in globals.css
+[x] Fixed M3 type scale with Roboto (300/400/500/700) + Roboto Mono for money
+[x] Added light theme soft tonal gradient and OLED-black dark theme, with
+    system preference plus a persisted light/dark toggle
+[x] Redesigned text fields: outlined 16px curves, floating labels, leading
+    line icons, 2px focus stroke, error/hint states
+[x] Added lucide line-vector icons to navigation, category chips, section
+    headings, country selector and step list; removed flag emoji
+[x] Applied impeccable + make-interfaces-feel-better guidance: removed the
+    eyebrow kicker above the hero, replaced decorative section numbers with
+    icons, text-wrap balance/pretty, explicit transitions, 40px+ hit areas
+[x] impeccable detect --scope layout: clean; build/tests/pages still pass
+[x] Removed the separate country search input; the country picker is now a
+    single Material 3 menu (listbox, keyboard navigation, selected check)
+[x] Increased field curves to 28px and softened borders to outline-variant
+
+P6 - DASHBOARD FLOW
+[x] Landing page is now a dashboard: remembered/prefilled name, three action
+    cards (demo / join / create), and a "Your trips" list restored from
+    localStorage with stale entries removed automatically
+[x] Create trip moved into an M3 sheet; creator name uses the remembered name
+[x] Join links show a "Joining as X — change" confirmation; name is saved and
+    the joined trip is added to the dashboard list
+[x] Added localStorage helpers in lib/client.ts (last name + saved trips)
+[x] Verified join API end to end with a throwaway member, then cleaned it up
+[x] README documents the dashboard flow and the local-identity limitation
+
+P7 - RESPONSIVE PLACEMENT PASS
+[x] Mechanical layout scan (impeccable detect --scope layout) clean
+[x] Section headers wrap on narrow screens instead of overflowing
+[x] Dashboard trip rows stack on phones and align from 640px upward
+[x] Settlement rows and member rows wrap; actions drop to their own line on phones
+[x] Trip header rail wraps; invite link input can shrink instead of overflowing
+[x] Applied full audit fixes: layered-safe responsive row classes, clamped
+    balance figure, truncating names/country/trip text, safe-area insets,
+    centered confirm dialog, capped country menu height, dialog/card wrapping
+[x] Dashboard now has a floating M3 navigation pill (Home / + / Profile);
+    + unrolls Create trip and Join by code, Home shows Your trips
+[x] First load asks for a name once, then lands directly on the dashboard;
+    the name is displayed plainly and editable via the Profile pill
+[x] Removed redundant UI copy ("saved on browser", "acting as")
+[x] Trip details now use the floating navigation pill (Dashboard + four tabs)
+    instead of the full-width sticky tab bar
+[x] README rewritten from scratch with hackathon rules, requirement/edge-case
+    coverage, money logic, setup (including the service_role grant), demo
+    scenario, extras, deliverables and limitations; will be updated after
+    subsequent changes
+[x] Added /profile page: editable name with pencil icon, trip count, expenses
+    added, admin trips, total paid and net per currency, member since, and
+    per-trip history; dashboard Profile pill now opens it
+[x] README updated for the profile page
+[x] Demo trip moved from the Your trips list into a section-heading action on
+    the right; empty state restored when no saved trips exist
+[x] Added purposeful animations: shared enter transition for tab switches,
+    sheets, menus, trip rows and empty states; theme switch now has a ripple
+    reveal from the icon and a rotating Moon/Sun icon morph; reduced-motion respected
+[x] Log out moved into the profile header as an icon button left of the theme
+    toggle; the separate Session section was removed
+[x] Removed default background boxes from tags/chips; only selected and error
+    states keep a pill surface
+[x] Mobile verification enabled: headless Chromium via Playwright; screenshots
+    checked at 390x844 and desktop widths after UI fixes
+[x] Profile overview regrouped into two compact panels; verified on a real
+    390px screenshot — no overflow, clear spacing, boxless empty state
+[x] Demo access made idempotent: reuse existing trip with repaired tokens,
+    batched seed writes, and a local demo cache for instant repeat visits
+[x] Phone/LAN access fixed via next.config.ts allowedDevOrigins; dev server
+    binds to all interfaces; ?name= shortcut skips the name gate on a new device
+[x] Verified on a real 390px mobile viewport over the LAN address: dashboard
+    hydrates, dot-matrix name renders, no skeleton lock
+[x] Welcome/name screen adapted from the supplied mockup into an app-appropriate
+    card (no password/social login); laptop screens get a left WELCOME hero and
+    right card, phones keep the single card. Verified at 390px and 1440px.
+[x] Trip-details small-screen pass: capped avatars at 4 with +N chip, hid the
+    role label under 640px; audited all four tabs at 390px for overflow.
+
+P8 - ACCOUNTS (SIGNUP / LOGIN)
+[x] Wired the existing accounts backend (users/sessions, scrypt hashing,
+    /api/accounts/*) into the UI instead of leaving it unused
+[x] Added shared components/AuthScreen.tsx plus /signup and /login routes,
+    styled like the existing welcome gate (left WELCOME hero + form card)
+[x] Signup asks for name, unique username and password; username is checked
+    against the database as you type (debounced) with available/taken/invalid
+    hints. Server normalizes usernames and enforces the same pattern.
+[x] "Explore" row now links Sign up and Log in to each other on both screens
+[x] First visit with no session redirects from / to /signup; /login is the
+    returning-user screen
+[x] On signup/login the client stores the session, restores all account
+    memberships and per-trip tokens, and redirects to ?next= when present
+[x] Trip creation and joining now write members.user_id; joining an existing
+    membership returns the existing token instead of creating a duplicate
+    member row (fixes the rejoin-after-clearing-local-data problem)
+[x] Dashboard restores the account's trips from /api/accounts/me on every
+    device; profile does the same and logout now clears the account session
+[x] /join/[code] requires login, redirects to /signup?next=/join/[code], and
+    skips straight to the trip when the account already has that membership
+[x] Profile toast provider fixed while touching the page (useToast now runs
+    inside ToastProvider) and its stats load after account restore
+[x] lib/client.ts clearLocalIdentity also clears session + account keys
+[x] supabase/accounts.sql and schema.sql end with "notify pgrst, 'reload
+    schema'" so PostgREST sees users/sessions/members.user_id immediately
+[x] /api/accounts/check returns a clear 503 setup message when the account
+    tables are missing instead of falsely reporting a username available
+[x] Removed the WELCOME hero block (dot-matrix mark + WELCOME + intro copy)
+    from the shared auth screen; login and signup now show only the form card
+[x] Profile page now shows the signed-in account's @username under the name
+[x] Added Change password on the profile page: POST /api/accounts/password
+    verifies the current password, requires a new one of 6+ characters and
+    stores a fresh scrypt hash. The button sits bottom-right on the profile
+    page and opens a sheet (current / new / confirm).
+[x] README setup, first-load flow and limitations updated for accounts
+[x] Verification: tsc --noEmit clean; 10/10 tests pass; next build passes;
+    /signup and /login return 200 and contain Explore/Log in/Sign up; signup
+    validation returns 400 fields; wrong login returns 401; missing account
+    tables return the 503 setup message
+[x] supabase/accounts.sql is applied on the live project: username check now
+    reports available, and real signup/session rows are created
+[x] End-to-end account flow verified against the dev server: signup -> create
+    trip -> membership returned from /api/accounts/me -> login on a second
+    session restores that membership -> repeat join returns the same member
+    with existing=true and no duplicate row. Temporary trip + user cleaned up
+[x] Change password verified end to end: wrong current password 401, correct
+    change 200, old password login 401, new password login 200, temp user
+    deleted afterwards
+[x] Removed the "Explore" label from the signup and login screens; the row
+    now centres the single Log in / Sign up cross-link. README updated.
+[x] Fixed the New stop / New expense floating windows: the shared Sheet (and
+    ConfirmDialog) render through a portal on <body>, so the transform on the
+    tab's .view-enter wrapper no longer becomes the containing block. Sheets now
+    sit at the viewport edge on desktop and full width above the nav on phones;
+    mobile sheets scroll internally to their Save buttons
+[x] Removed the close (X) icon from the sheet headings for Create a trip, Join
+    by code, New/Edit stop and New/Edit expense. The shared Sheet takes
+    closeButton={false}; backdrop click and Escape still close the sheet
+[x] Every new trip now seeds its route with the trip's own origin (position
+    0) and destination (position 1) as stops. "Add stop" inserts before the
+    last entry by default, so the destination stays last. POST /api/trips also
+    returned no tripId while the dashboard read one; the response now includes
+    tripId, so creating a trip from the UI lands in the new trip as admin.
+    Verified: create -> stops 0:Delhi 1:Udaipur; add Jaipur before destination
+    -> 0:Delhi 1:Jaipur 2:Udaipur; temp trip/user removed
+[x] Fixed the Edit stop form: a select showing an empty "unset" option no longer
+    pushes the floating label onto the option text (SelectField always floats)
+[x] Material 3 everywhere native controls remained: SelectField is now an M3
+    menu (Insert before, Travel mode, Paid by, compact split override); stop
+    Arrival/Departure use a new DateTimeField (M3 calendar + hour/minute inputs)
+    and expense Date uses DateField
+[x] Stay duration is derived automatically from Arrival and Departure
+    (e.g. "2 days 7 hours") and persisted with the stop
+[x] Deleting a stop or an expense and removing a trip from the dashboard now
+    open the M3 ConfirmDialog instead of window.confirm / instant removal
+[x] The login screen now labels its cross-link row "New to TripSplit?" to the
+    left of Sign up (signup keeps "Already have an account" + Log in)
+[x] Removing a trip from the dashboard now sticks: the dashboard rebuilt the
+    list from /api/accounts/me on every load and re-added removed trips. The
+    removal is stored as a per-account hidden list (tripsplit.hiddenTrips),
+    restoreMemberships skips those trips, and creating or re-joining a trip
+    brings it back. The server membership/tokens stay untouched so the trip
+    and its invite code keep working.
+[x] Re-joining a hidden trip with its code brings it back to the dashboard:
+    /join/[code] redirects members straight into the trip, so it skipped the
+    only saveTrip call. That branch now saves the existing membership (which
+    clears the hidden flag) before redirecting.
+
+[!] Visual screenshot verification unavailable: no Chrome/Chromium installed
+    on this machine (impeccable shot needs one)
+
+--------------------------------------------------------------------------------
+YOUR TASKS (manual, cannot be done from this machine)
+--------------------------------------------------------------------------------
+[x] Create Supabase project; add publishable/secret keys to .env
+[x] Run supabase/schema.sql and seed-demo.sql in SQL Editor
+[x] Applied service_role grants in SQL Editor (required for writes/API reads)
+[x] Local end-to-end verification against the live Supabase project:
+    secret-key REST read 200, demo lookup 200, create-trip API 201 with
+    JPY country mapping, snapshot + analysis 200, test trip deleted (204),
+    demo analysis total ₹12,600 with 3 settlement payments
+[!] GitHub repo + Vercel account; connect repo; add env vars; deploy
+[!] Test live site on desktop + phone + second browser join flow
+[!] Capture screenshots / optional demo video; submit before 8 DEC 18:00 IST
+[!] Confirm demo trip = India/INR; flag any missing evaluator countries
+
+================================================================================

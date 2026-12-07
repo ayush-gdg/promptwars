@@ -1,0 +1,629 @@
+================================================================================
+TRIPSPLIT - COMPLETE IMPLEMENTATION PLAN
+================================================================================
+
+Source brief: TripSplit_PromptWarsPS_GDG.pdf (GDG IIT Patna x Hack2Skill)
+Event window: 7 DEC 2026 09:00 IST -> 8 DEC 2026 18:00 IST (solo, 1 day)
+Working directory: /home/ayush/Desktop/PromptWars ONLY
+Status: ready to implement
+
+--------------------------------------------------------------------------------
+1. OBJECTIVE
+--------------------------------------------------------------------------------
+
+Build and deploy a working, multi-user collaborative web application where a
+group can:
+
+  1. PLAN   - a multi-stop route with a travel mode for every leg
+  2. COLLABORATE - invite people, join/leave mid-trip, shared state
+  3. TRACK  - shared expenses with realistic split rules
+  4. SETTLE - deterministic, fair, minimal-transaction end-of-trip analysis
+
+Scoring priorities: all Section 4 must-haves first, then edge cases (Section 5),
+then extras. Extra features only count if they work on the deployed site and are
+listed in the README.
+
+--------------------------------------------------------------------------------
+2. LOCKED DECISIONS
+--------------------------------------------------------------------------------
+
+  Stack          Next.js (App Router, TypeScript) + Supabase Postgres, Vercel
+  UI direction  "Field notes / transit map" - editorial, paper-and-ink,
+                deliberately NOT generic AI/SaaS styling
+  Charts        Hand-drawn SVG donut + CSS bars. No Recharts, no chart library.
+  Components    Hand-rolled small component kit. No shadcn/MUI/Ant.
+  Icons         lucide-react (line icons only, no emoji)
+  Money         Integer MINOR units (paise/cents/yen) everywhere, with the
+                trip's currency minor-digit count. Deterministic pure functions.
+                No LLM.
+  Country       Trip creation offers a country picker; the country determines
+                the base currency. Single currency per trip (no conversion).
+                Currency is locked once the first expense exists.
+  Join identity  Name + random browser token. No password/login flow.
+  Sync          Poll (SWR refreshInterval ~5s) as guaranteed baseline; Supabase
+                Realtime subscription added as a bonus when time permits.
+  Eligibility   Date-level (expense_date compared with joined_at/left_at dates)
+                plus explicit admin include/exclude overrides.
+  Extras        Activity timeline and settlement text/CSV export only after the
+                core flow is green.
+  Local files   Everything under /home/ayush/Desktop/PromptWars. Nothing written
+                outside it. No secrets in the repository.
+
+--------------------------------------------------------------------------------
+3. REPOSITORY STRUCTURE
+--------------------------------------------------------------------------------
+
+  /home/ayush/Desktop/PromptWars/
+  |-- app/
+  |   |-- layout.tsx                  root layout, fonts, global CSS
+  |   |-- page.tsx                    landing: create / join / open demo
+  |   |-- trips/[code]/page.tsx       trip dashboard (tabs)
+  |   |-- join/[code]/page.tsx        join form -> creates member
+  |   |-- api/
+  |   |   |-- countries/route.ts      GET country list (name, code, flag, currency)
+  |   |   |-- trips/route.ts          POST create trip
+  |   |   |-- trips/[id]/route.ts     GET/PATCH (settings, close)
+  |   |   |-- trips/[id]/members/route.ts   POST/GET, PATCH role/left
+  |   |   |-- trips/[id]/stops/route.ts     POST/GET; PATCH/DELETE by stop id
+  |   |   |-- trips/[id]/expenses/route.ts  POST/GET; PATCH/DELETE by expense id
+  |   |   |-- trips/[id]/analysis/route.ts  GET computed settlement payload
+  |   |   `-- demo/route.ts           POST seed/reset demo trip
+  |-- components/
+  |   |-- ui/                         Button, Input, Select, Tag, Sheet, Tabs,
+  |   |                               Toast, Skeleton, EmptyState, Avatar
+  |   |-- TripHeader.tsx              ticket-stub rail, join code, avatars
+  |   |-- RouteTab.tsx                transit diagram, stops, mode segments
+  |   |-- ExpensesTab.tsx             ledger rows + quick-add sheet
+  |   |-- BalancesTab.tsx
+  |   |-- SettleTab.tsx               stats, SVG donut, CSS bars, payments
+  |   |-- MembersPanel.tsx
+  |   `-- charts/                     DonutSVG.tsx, BarRows.tsx
+  |-- lib/
+  |   |-- supabase/client.ts          browser client (anon key)
+  |   |-- supabase/server.ts          server client (service role key)
+  |   |-- types.ts
+  |   |-- countries.ts                static ISO country -> currency map + flags
+  |   |-- format.ts                   formatMoney(minor, currency, digits)
+  |   |-- money.ts                    splitMinor, largest remainder
+  |   |-- eligibility.ts              active-at-date + overrides
+  |   |-- balances.ts                 net balances
+  |   |-- settlement.ts               min cash flow
+  |   |-- analysis.ts                 category/day/paid-vs-consumed aggregation
+  |   |-- auth.ts                     member token extraction/verification
+  |   `-- api.ts                      typed client fetch helpers
+  |-- supabase/schema.sql             tables, indexes, policies, realtime pub
+  |-- supabase/seed-demo.sql          pre-filled Rajasthan demo trip
+  |-- tests/                          node:test / vitest unit tests
+  |-- public/                         screenshots, favicon
+  |-- .env.example
+  |-- .gitignore
+  |-- README.md
+  |-- package.json
+  `-- tailwind.config.ts / globals.css
+
+--------------------------------------------------------------------------------
+4. TECH STACK DETAILS
+--------------------------------------------------------------------------------
+
+  Runtime      Node 20+, Next.js latest stable, React 19
+  Language     TypeScript strict mode
+  Styling      Tailwind CSS v4 with CSS custom properties for design tokens
+  Fonts        next/font: editorial serif (Instrument Serif or Fraunces),
+               grotesque (DM Sans / Geist), monospace (JetBrains Mono /
+               IBM Plex Mono). Self-hosted, no runtime font fetch.
+  Icons        lucide-react
+  Data access  @supabase/supabase-js
+  Fetching     SWR (polling, optimistic mutation, revalidate)
+  Tests        vitest (or node:test) for pure money/settlement functions
+  Formatting   Intl.NumberFormat with the trip currency for display; the
+               country->currency map is a static, dependency-free table in
+               lib/countries.ts (works offline, no currency API, no API key)
+  Deployment   Vercel (Next.js auto-detected); Supabase cloud Postgres
+
+  .env.example contents:
+    NEXT_PUBLIC_SUPABASE_URL=
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=
+    SUPABASE_SERVICE_ROLE_KEY=        # server-side only, never NEXT_PUBLIC
+
+  No Maps API key needed: "Open in Google Maps" uses the public
+  https://www.google.com/maps/dir/?api=1&destination=...&waypoints=... URL.
+
+--------------------------------------------------------------------------------
+5. DATABASE SCHEMA (supabase/schema.sql)
+--------------------------------------------------------------------------------
+
+  trips
+    id            uuid pk default gen_random_uuid()
+    join_code     text unique not null            # 6 chars, no ambiguous 0/O/1/I
+    name          text not null
+    origin        text not null
+    destination   text not null
+    start_date    date not null
+    end_date      date not null
+    country_code  text not null default 'IN'      # ISO 3166-1 alpha-2, chosen
+                                                  # at creation from the picker
+    currency_code text not null default 'INR'     # derived from country
+    minor_digits  smallint not null default 2     # ISO 4217 exponent of currency
+                                                  # (JPY/KRW = 0, KWD = 3, most = 2)
+    status        text not null default 'active'  # active | closed
+    created_by    uuid                            # member id, set after insert
+    created_at    timestamptz default now()
+    closed_at     timestamptz
+
+  members
+    id            uuid pk
+    trip_id       uuid not null references trips(id) on delete cascade
+    name          text not null
+    role          text not null default 'member'   # admin | member
+    token         text unique not null             # random 32-byte hex
+    joined_at     timestamptz default now()
+    join_date     date not null default current_date  # effective date for rules
+    left_at       timestamptz
+    left_date     date                             # effective date for rules
+    colour        text not null                    # deterministic palette index
+    created_at    timestamptz default now()
+    index(trip_id)
+
+  stops
+    id            uuid pk
+    trip_id       uuid not null references trips(id) on delete cascade
+    name          text not null
+    position      integer not null                 # 0..n-1, renumber on edit
+    arrival_at    timestamptz
+    departure_at  timestamptz
+    stay_duration text                             # free text e.g. "2 nights"
+    notes         text
+    mode_to_next  text                             # car|bus|train|flight|bike|walk
+                                                   # NULL on the final stop
+    index(trip_id, position)
+
+  expenses
+    id            uuid pk
+    trip_id       uuid not null references trips(id) on delete cascade
+    title         text not null
+    amount_minor  bigint not null check (amount_minor >= 0)  # integer minor units
+                                                             # of trip currency
+    category      text not null  # stay|food|transport|activities|shopping|other
+    expense_date  date not null
+    paid_by       uuid not null references members(id)
+    split_type    text not null default 'equal'    # equal | exact
+    is_fixed      boolean not null default false   # known-in-advance cost
+    created_by    uuid
+    created_at    timestamptz default now()
+    index(trip_id, expense_date)
+
+  expense_splits
+    id            uuid pk
+    expense_id    uuid not null references expenses(id) on delete cascade
+    member_id     uuid not null references members(id)
+    exact_minor   bigint                           # used when split_type = 'exact'
+    override      text                             # 'include' | 'exclude' | null
+    unique(expense_id, member_id)
+
+  activities  (optional extra)
+    id, trip_id, actor_id, kind, detail jsonb, created_at
+
+  Notes:
+  - All writes go through Next.js route handlers using the SERVICE ROLE key.
+  - RLS enabled with permissive SELECT policies for anon (trip data is reachable
+    by join code) so Realtime postgres_changes subscriptions work; no anon
+    INSERT/UPDATE/DELETE policies - those are server-only.
+  - Adding a stop between two stops: renumber positions in one transaction;
+    mode_to_next travels with the "from" stop, so leg modes stay attached to
+    positions and every consecutive pair keeps a valid mode.
+  - Country/currency: stored on the trip, never on individual expenses. All
+    amounts are integer minor units of that one currency; no FX conversion.
+    If a user picks a country whose currency is ambiguous or unsupported, fall
+    back to a manual currency choice in the create form and default to USD.
+    Admin may change country/currency only while the trip has zero expenses;
+    after the first expense the picker is disabled with an explanatory note,
+    so existing amounts can never silently change meaning.
+
+--------------------------------------------------------------------------------
+6. IDENTITY AND AUTHORIZATION
+--------------------------------------------------------------------------------
+
+  - Landing "Create trip": user picks a COUNTRY from a searchable select
+    (flag + name + currency code shown); the server derives currency_code and
+    minor_digits from lib/countries.ts (never trusts client-supplied currency).
+    Generates join_code, creates trip, creates first member with role=admin and
+    a fresh token, stores token in localStorage (key "tripsplit.token:<tripId>"),
+    redirects to /trips/<code>.
+  - /join/[code]: user enters name; server creates a member with a new token,
+    join_date = today, returns token; client stores it and redirects.
+    Joining an ongoing/closed trip: allowed only if status = active.
+  - Every mutating request sends Authorization: Bearer <token> plus trip id.
+    lib/auth.ts loads the member, checks member.trip_id === requested trip,
+    checks not left for member-scoped actions.
+  - Admin-only actions: trip settings, close trip, change roles, mark members
+    left, override include/exclude on expenses, delete any expense/stop.
+  - Member actions: add/edit own expenses, add/edit stops, edit own profile.
+  - Tokens are random and never displayed except as the shareable JOIN LINK
+    (which contains only the join code, never a member token).
+  - Safe for hidden tests: multiple browser contexts = independent tokens.
+
+--------------------------------------------------------------------------------
+7. CORE ALGORITHMS (pure functions under lib/)
+--------------------------------------------------------------------------------
+
+7.1 Rounding - largest remainder (money.ts)
+    splitMinor(totalMinor, participantIds, minorDigits):
+      base = Math.floor(totalMinor / n)                    # integer minor units
+      remainder = totalMinor - base * n
+      shares = each participant -> base
+      sort participants by fractional remainder descending, tie-break by id
+      give 1 extra MINOR UNIT to the first `remainder` participants
+      assert(sum(shares) === totalMinor)
+    minorDigits affects display only (0 for JPY/KRW, 3 for KWD, 2 for most);
+    the algorithm is always integer-based, so it works for every currency.
+    For exact splits: use supplied exact_minor, then adjust the single largest
+    share by the residual (positive or negative) so the sum matches exactly.
+    Never use floating point for money.
+    formatMoney(minor, currencyCode, minorDigits) in lib/format.ts uses
+    Intl.NumberFormat with the trip currency; show no decimals when the
+    fractional part is zero (e.g. "₹1,240" not "₹1,240.00").
+
+7.2 Eligibility (eligibility.ts)
+    eligibleFor(expense, members):
+      selected = expense_splits rows for this expense
+      base = selected where:
+        member.join_date <= expense.expense_date
+        AND (member.left_date == null OR member.left_date >= expense.expense_date)
+      include overrides -> force-add member even if outside window
+      exclude overrides -> force-remove member even if inside window
+      if member is payer and not in base: add them (they paid, so they must be
+      accounted for) unless explicitly excluded by admin
+      return sorted member ids
+    This is evaluated at READ time, not frozen at creation, so an admin
+    override added later always recomputes correctly.
+
+7.3 Balances (balances.ts)
+    for each expense:
+      participants = eligibleFor(...)
+      shares = splitMinor(amount, trip.minorDigits) or exact minor amounts
+      for each participant p:
+        net[p] -= shares[p]
+      net[payer] += amount
+    (If payer is also a participant, their own share cancels naturally.)
+    Output per member: paidMinor, consumedMinor, netMinor.
+    Display: positive = owed to them, negative = they owe.
+
+7.4 Settlement (settlement.ts)
+    creditors = net > 0 sorted desc; debtors = net < 0 sorted asc
+    while both nonempty:
+      pay = min(creditor.amount, -debtor.amount)
+      push {from: debtor.id, to: creditor.id, amountMinor: pay}
+      reduce both; drop zeros
+    Produces at most n-1 transfers, resolves circular debts (A->B->C->A),
+    deterministic ordering by member id for stable output.
+
+7.5 Analysis (analysis.ts)
+    totalCostMinor, perPerson[{member, paid, consumed, net}]
+    categoryBreakdown[{category, minor, percent}]  -> SVG donut
+    dayTrend[{date, minor}]                        -> CSS bars
+    paidVsConsumed[{member, paidMinor, consumedMinor}]
+    settlement[] from 7.4
+    All computed server-side in /api/trips/[id]/analysis and returned as JSON.
+    Every monetary field is an integer in the trip's minor units; the client
+    formats with formatMoney(). No LLM involved anywhere in these numbers.
+
+    Worked sanity check (from §9, demo trip country = India, currency INR,
+    minor unit = paise; figures below are RUPEES, stored as x100 minor units):
+    Hotel 9000 (3 ways = 3000 each), dinner 2400 (3 ways = 800 each),
+    scooter 1200 (4 ways = 300 each). Neha joined day 4 -> excluded from
+    hotel and dinner. Totals: 12600; shares Aman 4100, Riya 4100,
+    Karan 4100, Neha 300; Karan paid 1200, Riya paid 2400, Aman paid 9000.
+    Nets: Aman +4900, Riya -1700, Karan -2900, Neha -300.
+    Settlement: Karan->Aman 2900, Riya->Aman 1700, Neha->Aman 300.
+
+--------------------------------------------------------------------------------
+8. API SURFACE (Next.js route handlers)
+--------------------------------------------------------------------------------
+
+  GET    /api/countries              -> [{code, name, flag, currency, minorDigits}]
+  POST   /api/trips                  {name, origin, destination, dates,
+                                     country_code}   # currency derived server-side
+                                     -> {trip, joinCode, token}
+  GET    /api/trips/[id]             -> full trip snapshot (stops, members,
+                                     expenses, splits) for polling
+  PATCH  /api/trips/[id]             admin: settings, status=closed
+  POST   /api/trips/[id]/members     {name} -> {token, member}
+  PATCH  /api/trips/[id]/members     admin: role / left_date
+  POST   /api/trips/[id]/stops       add stop at position (insert + renumber)
+  PATCH  /api/trips/[id]/stops       edit stop / reorder / change mode_to_next
+  DELETE /api/trips/[id]/stops       remove stop + renumber
+  POST   /api/trips/[id]/expenses    add expense with selected splits/overrides
+  PATCH  /api/trips/[id]/expenses    edit expense, add overrides
+  DELETE /api/trips/[id]/expenses    remove expense
+  GET    /api/trips/[id]/analysis    -> full analysis payload (section 7.5)
+  POST   /api/demo                   seed/reset the pre-filled demo trip
+  GET    /api/health                 trivial uptime check for post-deploy verify
+
+  Response shape: consistent {ok: true, data} | {ok: false, error, fields?}.
+  All mutation handlers re-read state server-side; never trust client totals.
+
+--------------------------------------------------------------------------------
+9. UI DESIGN SYSTEM (field notes / transit map)
+--------------------------------------------------------------------------------
+
+  Tokens (globals.css custom properties):
+    --paper: #F6F3EC; --paper-2: #EFEAE0; --ink: #161513;
+    --muted: #6B665E; --rule: #D6D0C4; --signal: #E0462E;
+    --ochre: #B8873B; --sage: #5C7A60; --cobalt: #2F4FA3;
+    --radius: 3px (small, not pill-shaped); no shadows except 1px offset lines
+
+  Typography:
+    headings   serif display, tight leading, occasional italic for emphasis
+    body/UI    grotesque, 14-16px, generous line height
+    numbers    monospace, tabular-nums, right-aligned in ledgers
+    section labels: uppercase mono with number prefix "01 / ROUTE"
+
+  Explicitly avoided: purple/blue gradients, glassmorphism, rounded dashboard
+  cards, emoji, sparkles, generic hero sections, bouncy spring animation.
+
+  Components (components/ui/):
+    Button (solid ink / outline / signal), Input, Select, Textarea, Tag,
+    Avatar (initials, ink ring, palette colour), Tabs, Sheet (bottom on mobile,
+    right panel on desktop), Toast, Skeleton, EmptyState, ConfirmDialog.
+
+  Layout:
+    Mobile: header ticket rail; scrollable content; sticky bottom tab bar
+      (Route / Expenses / Balances / Settle) with mono labels.
+    Desktop: 260px left ticket-stub rail + main column; tabs become a top rule.
+    Trip rail: trip name in serif, origin → destination in mono with a line,
+    dates, join-code chip with copy button, overlapping member avatars,
+    admin "Close trip" text action.
+
+  Country / currency UI:
+    Create-trip form has a searchable country select showing flag, country
+    name and derived currency code (e.g. "🇮🇳 India - INR"). Selecting a
+    country immediately previews the currency and a sample formatted amount.
+    Fallback "Other / choose currency manually" select for unsupported
+    countries, defaulting to USD. Server derives and stores currency_code and
+    minor_digits; client never sends a currency it computed itself.
+    Trip rail shows the country flag + currency code beside the dates.
+    Every money figure on every tab goes through formatMoney(), so the symbol,
+    separators and decimal places match the chosen country's currency. Amount
+    inputs accept normal major-unit values (e.g. 1250.50) and convert to
+    integer minor units on submit; no raw minor-unit math in the UI.
+
+  Route tab - transit diagram:
+    vertical line; station dots; each station row = name, arrival/departure,
+    stay duration, notes, ↑ ↓ edit delete controls; between stations a leg
+    segment styled by mode: train = double line, cab = dashed, bus = solid
+    medium, flight = solid with plane icon, bike = dash-dot, walk = dotted.
+    Mode selector = small text chips with lucide icons. "View on Google Maps"
+    builds a directions URL with waypoints, no API key.
+
+  Expenses tab - ledger:
+    date group headings in mono; rows: payer avatar, title, category tag,
+    participants as small dots, amount right-aligned mono in the trip currency;
+    fixed costs marked "FIXED"; quick-add Sheet with ruled form fields, category chip row,
+    "Split with" avatar chips, Equal/Exact toggle (exact reveals per-person
+    inputs), Fixed checkbox, inline validation, Save action.
+
+  Balances tab:
+    large net statement figure; list of members with + / - mono amounts;
+    signal colour only for money owed by the viewer; understated otherwise.
+
+  Settle tab (works live as preview, final when trip closed):
+    4 stat cards (total, per-person top spender, categories, transactions);
+    hand-drawn SVG donut for categories; CSS horizontal bars for day trend;
+    paid-vs-consumed paired bars; settlement list rows
+    "KARAN → AMAN   ₹2,900" with a check-off action and copy-summary button.
+
+  Behaviour:
+    SWR polling every 5s for shared trip data; optimistic mutations with
+    rollback + toast; skeleton loaders; illustrated empty states with CTA;
+    loading/error banners; focus rings; 44px touch targets; aria-live on net
+    balance changes; prefers-reduced-motion respected.
+
+--------------------------------------------------------------------------------
+10. EDGE CASE COVERAGE (Section 5 -> implementation)
+--------------------------------------------------------------------------------
+
+  Joins mid-trip          -> join_date > expense_date excludes by default
+  Leaves early           -> left_date < expense_date excludes
+  Partial split          -> only expense_splits selected members appear
+  Payer in split         -> their share cancels in net calculation
+  Uneven division        -> largest-remainder minor units, exact sum assertion
+  Country/currency       -> derived server-side from country; locked after
+                           first expense so historical amounts cannot change
+                           meaning; JPY/KRW-style zero-decimal currencies work
+  Circular debts         -> greedy debtor/creditor settlement collapses them
+  Concurrent edits       -> server re-reads state, row-level updates; polling
+                           converges all clients; no lost full-document writes
+  Stop inserted mid-route-> position renumber + mode_to_next follows position
+  Mode changed           -> PATCH mode_to_next on the "from" stop, synced
+
+  Hidden-test readiness: keep all state on the server; never compute settlement
+  in the browser and trust it; verify each row above manually on the live site.
+
+--------------------------------------------------------------------------------
+11. EXTRA FEATURES (only after core is green)
+--------------------------------------------------------------------------------
+
+  1. Pre-filled Rajasthan demo trip (also strongly recommended by brief)
+  2. Activity timeline from `activities` table
+  3. Settlement summary copy / CSV export
+  4. Google Maps directions link with all waypoints (no API key)
+  5. Supabase Realtime subscription for near-instant sync
+  6. Deterministic member colours + initials avatars
+  7. Fixed-cost "known in advance" quick entry
+
+  Every implemented extra must be listed in README and verified on deployment.
+
+--------------------------------------------------------------------------------
+12. BUILD ORDER AND TIME BOXES (~33h window)
+--------------------------------------------------------------------------------
+
+  P0  0:00-0:30   Scaffold Next.js, Tailwind tokens, Supabase project, schema,
+                  .env.example, deploy placeholder to Vercel early.
+  P1  0:30-2:30   Trip create, join flow, member token auth, shared fetch/poll,
+                  trip rail, member management, close trip.
+  P2  2:30-4:30   Route tab: stops CRUD, insert/reorder, mode segments, notes,
+                  times, Google Maps link.
+  P3  4:30-7:00   Expense entry + splits/overrides + money/eligibility units.
+                  Run the worked example and all rounding tests.
+  P4  7:00-9:00   Balances + analysis + settlement + hand-drawn charts.
+  P5  9:00-10:30  UI polish: states, responsiveness, accessibility, motion.
+  P6  10:30-11:30 Deploy, README, screenshots, optional demo video.
+  P7  buffer      Section 5 checklist against live site; fix regressions.
+
+  Principle: a working deployed app with must-haves beats unshipped extras.
+
+--------------------------------------------------------------------------------
+13. TESTING
+--------------------------------------------------------------------------------
+
+  Unit tests (tests/):
+    - splitMinor: 100/3, 1/3, 0, negative residual correction, sum invariants
+    - exact splits with residual adjustment
+    - country map: known countries resolve to correct currency/minorDigits,
+      unknown falls back to manual choice/USD, server rejects client-supplied
+      currency mismatch
+    - zero-decimal currency (JPY) and 3-decimal currency (KWD) splits and
+      formatting; Intl output and major->minor conversion round-trips
+    - eligibility: late join, early leave, boundary dates, overrides both ways
+    - self-payment nets to zero
+    - balances against the §9 worked example
+    - settlement: simple, chain, circular A->B->C->A, <= n-1 transactions
+    - analysis category and day aggregation
+
+  Live-site checklist (hidden-test simulation):
+    create trip with a non-INR country (e.g. Japan) -> verify currency display
+    and JPY zero-decimal formatting -> create demo trip with India/INR ->
+    invite in second browser -> add stops -> insert middle stop ->
+    change mode -> add expense before join -> join mid-trip -> add expense after
+    join -> mark member left -> add expense after exit -> close trip -> verify
+    charts and settlement rows -> refresh in both browsers.
+
+  Post-deploy: GET /api/health, check console for errors, check mobile width.
+
+--------------------------------------------------------------------------------
+14. DELIVERABLES AND README
+--------------------------------------------------------------------------------
+
+  1. Live public URL on Vercel, main flow accessible, demo trip pre-filled.
+  2. GitHub repository containing all source and this plan if desired.
+  3. README.md covering:
+       overview; features (must-haves + extras); tech stack; setup steps;
+       environment variables; how late-join/early-leave logic works; how
+       country selection determines currency and why it locks after the first
+       expense; how rounding and debt-simplification work; demo walkthrough;
+       screenshots; deployment URL; known limitations.
+  4. .env.example with all keys, no real secrets committed.
+  5. Optional 2-minute demo video: multi-stop trip, late joiner, expenses,
+     final settlement.
+  6. Keep deployment alive until evaluation end (8 DEC 18:00 IST).
+
+--------------------------------------------------------------------------------
+15. RISKS AND MITIGATIONS
+--------------------------------------------------------------------------------
+
+  Dead deployment       -> deploy early in P0; recheck before evaluation
+  Exposed secrets       -> service role only in server handlers; .gitignore;
+                           scan repo before final commit
+  Supabase free pause   -> keep project active; verify URL late in window
+  Concurrency bugs      -> row-level updates + server re-read, no whole-object
+                           overwrites from clients
+  Money bugs            -> integer minor units, pure tested functions, sum
+                           assertions, currency locked after first expense
+  External API failure  -> Maps is a plain link; app works fully without it
+  Scope creep           -> extras only when P1-P6 pass on the live site
+
+--------------------------------------------------------------------------------
+16. MANUAL TASKS YOU MUST DO (things I cannot do from this machine)
+--------------------------------------------------------------------------------
+
+I can write all code, schema, tests and docs locally. The following require
+your accounts, browser sessions or judgement. Nothing here should block the
+code build - do them in parallel where possible.
+
+A. BEFORE / AT THE START
+   1. Create a Supabase account and a new project (choose the region closest
+      to the evaluators; Note the database password somewhere safe).
+   2. In Supabase: Project Settings -> API, copy:
+        - Project URL
+        - anon / public key
+        - service_role key (secret - never share publicly or commit)
+      Add these to a local .env file in /home/ayush/Desktop/PromptWars
+      (copy .env.example first). Tell me when they are in place, or paste the
+      values into the environment on your machine - I will not print them.
+   3. Create an empty GitHub repository under your account and give me the
+      URL, or create it yourself later and I will add the remote and push.
+   4. Create/log in to Vercel and connect it to your GitHub account.
+
+B. DATABASE SETUP ( Supabase SQL Editor )
+   5. Run supabase/schema.sql in the SQL Editor and confirm it succeeds.
+      This creates tables, indexes, RLS SELECT policies and the Realtime
+      publication. Re-run it if I later change the schema - I will tell you
+      exactly when.
+   6. Seed the pre-filled Rajasthan demo trip via either supabase/seed-demo.sql
+      in the SQL Editor, or by visiting POST /api/demo once deployed.
+   7. If Realtime is enabled as an extra, confirm in Database -> Publications
+      that the relevant tables are published.
+
+C. DEPLOYMENT
+   8. Import the GitHub repo in Vercel (Next.js preset, no build overrides).
+   9. Add the three environment variables in Vercel Project Settings ->
+      Environment Variables for Production (and Preview if you want):
+        NEXT_PUBLIC_SUPABASE_URL
+        NEXT_PUBLIC_SUPABASE_ANON_KEY
+        SUPABASE_SERVICE_ROLE_KEY
+      Redeploy after adding them.
+   10. Confirm the live URL works and send it to me if you want me to verify
+       against it. I cannot click through an authenticated Vercel dashboard.
+
+D. VERIFICATION / SUBMISSION (your browser and phone)
+   11. Open the live URL on desktop and on a phone: check the demo trip,
+       join by code in a second browser/incognito window, add a stop, change
+       a mode, add an expense, close the trip, view settlement. Also create a
+       second trip with a different country (e.g. Japan) and verify its
+       currency and zero-decimal formatting; confirm the currency picker is
+       disabled once an expense exists.
+   12. Capture the screenshots listed in the README (desktop + mobile for
+       route, expenses, settlement). Place them in public/screenshots/ or
+       send them to me to wire into the README.
+   13. Optionally record the 2-minute demo video (multi-stop trip, late
+       joiner, expenses, final settlement) and host it where evaluators can
+       watch it.
+   14. Submit the project on the Hack2Skill/GDG portal before 8 DEC 18:00 IST
+       with the live URL and GitHub repo link. Only you can do this.
+   15. Keep the Vercel deployment and Supabase project alive and awake until
+       evaluation ends. Supabase free projects pause after inactivity - open
+       the app or the Supabase dashboard once in the days before evaluation.
+
+E. JUDGEMENT CALLS
+   16. Approve the visual direction when you first see it on the live site;
+       small changes I can make, but tell me early so it does not become a
+       late redesign.
+   17. Decide whether to keep optional extras (activity timeline, CSV export,
+       LLM suggestions). LLM suggestions, if wanted, require an API key from
+       you and must stay out of all money calculations.
+   18. Confirm the demo trip should use India / INR, and tell me if your
+       target evaluators' countries are missing from the country list so I
+       can extend the static map (or use the manual currency fallback).
+   19. Verify no real keys are in the repo or git history before final
+       submission (I can run a scan; you confirm the result).
+
+--------------------------------------------------------------------------------
+17. DEFINITION OF DONE
+--------------------------------------------------------------------------------
+
+  [ ] Trip CRUD, join link/code, roles, join/leave timestamps, shared sync
+  [ ] Multi-stop route with reorder, middle insertion, 6 travel modes, notes
+  [ ] Country picker -> server-derived currency; all figures formatted in it;
+      currency locked after first expense; zero-decimal currencies handled
+  [ ] Expenses: equal + exact, fixed, partial participants, overrides, rounding
+  [ ] Live balances visible to all members
+  [ ] Closed-trip analysis: total, per-person, category donut, day trend,
+      paid-vs-consumed, minimal settlement
+  [ ] All 9 Section 5 edge cases pass on the deployed site
+  [ ] Field-notes UI, mobile-first, loading/empty/error states, a11y basics
+  [ ] Live public URL + GitHub repo + README + .env.example
+  [ ] Unit tests passing; no secrets in repo
+
+================================================================================
+END OF PLAN
+================================================================================
