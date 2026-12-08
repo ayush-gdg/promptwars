@@ -27,7 +27,7 @@ Extra points are available for useful features beyond the minimum, but they only
 - No API keys or secrets are committed. `.env.example` documents the required variables; real values stay in `.env` locally and in Vercel environment variables.
 - Money calculations are **deterministic code**, never LLM output. No LLM is used at all.
 - External APIs are optional. The only external link is Google Maps directions, which needs no key; the app works fully without it.
-- Submission deadline: **8 DEC 2026, 18:00 IST**. The live URL must remain available until then; a dead deployment is penalised.
+- Submission deadline: **8 DEC 2026, 21:00 IST**. The live URL must remain available until then; a dead deployment is penalised.
 - Evaluators may run the Section 5 hidden scenarios on the live site — each is handled explicitly below.
 
 ---

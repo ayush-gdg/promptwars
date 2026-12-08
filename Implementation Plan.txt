@@ -3,7 +3,7 @@ TRIPSPLIT - COMPLETE IMPLEMENTATION PLAN
 ================================================================================
 
 Source brief: TripSplit_PromptWarsPS_GDG.pdf (GDG IIT Patna x Hack2Skill)
-Event window: 7 DEC 2026 09:00 IST -> 8 DEC 2026 18:00 IST (solo, 1 day)
+Event window: 7 DEC 2026 09:00 IST -> 8 DEC 2026 21:00 IST (solo, 1 day)
 Working directory: /home/ayush/Desktop/PromptWars ONLY
 Status: ready to implement
 
@@ -515,7 +515,7 @@ listed in the README.
   4. .env.example with all keys, no real secrets committed.
   5. Optional 2-minute demo video: multi-stop trip, late joiner, expenses,
      final settlement.
-  6. Keep deployment alive until evaluation end (8 DEC 18:00 IST).
+  6. Keep deployment alive until evaluation end (8 DEC 21:00 IST).
 
 --------------------------------------------------------------------------------
 15. RISKS AND MITIGATIONS
@@ -588,7 +588,7 @@ D. VERIFICATION / SUBMISSION (your browser and phone)
    13. Optionally record the 2-minute demo video (multi-stop trip, late
        joiner, expenses, final settlement) and host it where evaluators can
        watch it.
-   14. Submit the project on the Hack2Skill/GDG portal before 8 DEC 18:00 IST
+   14. Submit the project on the Hack2Skill/GDG portal before 8 DEC 21:00 IST
        with the live URL and GitHub repo link. Only you can do this.
    15. Keep the Vercel deployment and Supabase project alive and awake until
        evaluation ends. Supabase free projects pause after inactivity - open
@@ -690,7 +690,7 @@ C. PERFORMANCE
    8. Re-run Lighthouse after the account UI changes; earlier production scores
      were ~91/100/96/100 (home) and ~96/100/96/100 (profile).
    9. Re-check layout at 390px and 1440px after every further UI edit.
-  10. Submit before 8 DEC 2026, 18:00 IST with the live URL and GitHub link.
+  10. Submit before 8 DEC 2026, 21:00 IST with the live URL and GitHub link.
 
 --------------------------------------------------------------------------------
 20. IMPROVEMENT PLAN (post-audit)
@@ -811,7 +811,7 @@ E. MEDIUM - EFFICIENCY: fix profile CLS 0.118 by matching skeleton and loaded
 F. MEDIUM - ACCESSIBILITY: axe sweep in both themes; verify focus order.
 G. LOW - EXTRAS: confirm every README extra works on the deployed site.
 H. ACCEPTANCE: live URLs in README; RLS locked; CI green with coverage;
-   Lighthouse >=98/100; submission before 8 DEC 18:00 IST.
+   Lighthouse >=98/100; submission before 8 DEC 21:00 IST.
 
 ================================================================================
 END OF PLAN

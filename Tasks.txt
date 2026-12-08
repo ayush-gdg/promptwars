@@ -268,7 +268,7 @@ YOUR TASKS (manual, cannot be done from this machine)
     demo analysis total ₹12,600 with 3 settlement payments
 [!] GitHub repo + Vercel account; connect repo; add env vars; deploy
 [!] Test live site on desktop + phone + second browser join flow
-[!] Capture screenshots / optional demo video; submit before 8 DEC 18:00 IST
+[!] Capture screenshots / optional demo video; submit before 8 DEC 21:00 IST
 [!] Confirm demo trip = India/INR; flag any missing evaluator countries
 
 ================================================================================
