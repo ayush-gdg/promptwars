@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { api, getMemberId, useRealtimeBridge, useTrip } from '@/lib/client';
+import { api, getMemberId, useTrip } from '@/lib/client';
 import { BalancesTab } from '@/components/BalancesTab';
 import { ExpensesTab } from '@/components/ExpensesTab';
 import { MembersPanel } from '@/components/MembersPanel';
@@ -39,7 +39,6 @@ function TripInner() {
   const refresh = useCallback(() => {
     void mutate();
   }, [mutate]);
-  useRealtimeBridge(tripId, refresh);
 
   if (lookupError || error) {
     return (

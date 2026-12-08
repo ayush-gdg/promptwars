@@ -286,27 +286,6 @@ export function useCountries() {
   );
 }
 
-// Bonus layer: Realtime pushes instantly; polling remains the baseline.
-export function useRealtimeBridge(tripId: string | null, refresh: () => void) {
-  useEffect(() => {
-    if (!tripId) return;
-    let cancelled = false;
-    let cleanup: (() => void) | undefined;
-    // Load Supabase only on trip pages that actually use Realtime.
-    void import('./supabase/client').then(({ realtime }) => {
-      const client = realtime;
-      if (cancelled || !client) return;
-      const channel = client
-        .channel(`trip-${tripId}`)
-        .on('postgres_changes', { event: '*', schema: 'public' }, () => refresh())
-        .subscribe();
-      cleanup = () => {
-        void client.removeChannel(channel);
-      };
-    });
-    return () => {
-      cancelled = true;
-      cleanup?.();
-    };
-  }, [tripId, refresh]);
-}
+// Shared state is refreshed by polling. After the anon RLS lockdown, direct
+// Realtime subscriptions are intentionally not used because the anon role can
+// no longer read trip rows; see supabase/rls-lockdown.sql.

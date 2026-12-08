@@ -93,8 +93,10 @@ create table if not exists public.activities (
 
 create index if not exists activities_trip_idx on public.activities(trip_id, created_at desc);
 
--- Read-only anonymous access. No INSERT/UPDATE/DELETE policies exist, so the
--- only way to mutate data is through a server route with the service role.
+-- No anonymous access to trip data. The anon key is public, so RLS grants
+-- nothing to anon/authenticated on these tables. All reads and writes go
+-- through server route handlers using the service-role key. SWR polling is
+-- the shared-state sync path; direct Realtime is intentionally not used.
 alter table public.trips enable row level security;
 alter table public.members enable row level security;
 alter table public.stops enable row level security;
@@ -102,50 +104,11 @@ alter table public.expenses enable row level security;
 alter table public.expense_splits enable row level security;
 alter table public.activities enable row level security;
 
-drop policy if exists "public read trips" on public.trips;
-create policy "public read trips" on public.trips for select to anon, authenticated using (true);
-
-drop policy if exists "public read members" on public.members;
-create policy "public read members" on public.members for select to anon, authenticated using (true);
-
-drop policy if exists "public read stops" on public.stops;
-create policy "public read stops" on public.stops for select to anon, authenticated using (true);
-
-drop policy if exists "public read expenses" on public.expenses;
-create policy "public read expenses" on public.expenses for select to anon, authenticated using (true);
-
-drop policy if exists "public read expense splits" on public.expense_splits;
-create policy "public read expense splits" on public.expense_splits for select to anon, authenticated using (true);
-
-drop policy if exists "public read activities" on public.activities;
-create policy "public read activities" on public.activities for select to anon, authenticated using (true);
-
 grant usage on schema public to anon, authenticated, service_role;
-
-grant select on public.trips, public.members, public.stops, public.expenses,
-  public.expense_splits, public.activities to anon, authenticated;
-
--- Some projects do not grant service_role on tables created by the SQL Editor.
--- The server API uses the secret key (service_role), so grant explicitly.
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant all on sequences to service_role;
-
--- Realtime: publish row changes so clients can refresh instantly (bonus).
-do $$
-declare t text;
-begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
-    foreach t in array array['trips', 'members', 'stops', 'expenses', 'expense_splits', 'activities'] loop
-      begin
-        execute format('alter publication supabase_realtime add table public.%I', t);
-      exception
-        when duplicate_object then null;
-      end;
-    end loop;
-  end if;
-end $$;
 
 -- User accounts (same content as supabase/accounts.sql for fresh installs).
 create table if not exists public.users (

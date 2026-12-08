@@ -208,46 +208,50 @@ These work on the deployed site and are listed for scoring:
 - [x] Responsive, accessible Material 3 frontend
 - [x] Pre-filled demo trip
 - [x] `.env.example`, README, source code
-- [ ] Live public Vercel URL *(manual)*
-- [ ] GitHub repository link *(manual)*
+- [x] Live public Vercel URL *(manual)*
+- [x] GitHub repository link *(manual)*
 - [x] Screenshots (phone PNGs in `public/screenshots/`)
 - [ ] Optional 2-minute demo video *(manual)*
 - [ ] Submission before 8 DEC 2026, 18:00 IST *(manual)*
 
 ## 10. Lighthouse (production build, mobile emulation)
 
-| Page | Performance | Accessibility | Best practices | SEO |
-|---|---|---|---|---|
-| `/` (signup) | 96 | 100 | 100 | 100 |
-| `/profile` | 96 | 100 | 100 | 100 |
+| Page | Performance | Accessibility | Best practices | SEO | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|---|
+| `/` | 99 | 100 | 100 | 100 | 0.8s | 0.8s | 90ms | 0 |
+| `/signup` | 98 | 100 | 100 | 100 | 0.8s | 0.8s | 160ms | 0 |
+| `/login` | 98 | 100 | 100 | 100 | 0.8s | 0.8s | 160ms | 0 |
+| `/profile` | 96 | 100 | 100 | 63 | 0.8s | 0.8s | 110ms | 0.118 |
+| `/trips/DEMO01` | 97 | 100 | 100 | 63 | 0.8s | 0.8s | 190ms | 0 |
 
-Latest entry-page core metrics: FCP 0.8s, LCP 0.8s, TBT 230ms, CLS 0, no console errors. Adding `app/icon.svg` removed the favicon 404 and lifted best practices from 96 to 100. Measured against `npm start` on localhost; the dev server scores lower.
+All pages pass Google's Core Web Vitals "good" thresholds for LCP (≤2.5s) and CLS (≤0.1), except `/profile` where CLS is 0.118 — slightly above the threshold, caused by skeleton-to-content replacement. The SEO score of 63 on `/profile` and trip pages is intentional: they are authenticated pages with `robots: noindex`, so they should not be indexed. Measured against `npm start` on localhost with mobile emulation; the dev server scores lower.
 
 ## 11. Screenshots
 
-Phone screenshots (390×844, captured with `npm run screenshots`):
+All captures are phone-sized (390×844) and were generated with `npm run screenshots`. Click any image to open the full-size PNG.
 
-| Screen | Image |
+### Authentication
+
+| Sign up | Log in |
 |---|---|
-| Sign up | `public/screenshots/01-signup-mobile.png` |
-| Log in | `public/screenshots/02-login-mobile.png` |
-| Dashboard | `public/screenshots/03-dashboard-mobile.png` |
-| Dashboard (dark) | `public/screenshots/03b-dashboard-dark.png` |
-| Route | `public/screenshots/04-route-mobile.png` |
-| Expenses | `public/screenshots/05-expenses-mobile.png` |
-| Settlement | `public/screenshots/06-settle-mobile.png` |
-| Profile | `public/screenshots/07-profile-mobile.png` |
+| [![Sign up](public/screenshots/01-signup-mobile.png)](public/screenshots/01-signup-mobile.png) | [![Log in](public/screenshots/02-login-mobile.png)](public/screenshots/02-login-mobile.png) |
 
-![Dashboard on a phone](public/screenshots/03-dashboard-mobile.png)
+### Dashboard
+
+| Light theme | Dark theme |
+|---|---|
+| [![Dashboard light](public/screenshots/03-dashboard-mobile.png)](public/screenshots/03-dashboard-mobile.png) | [![Dashboard dark](public/screenshots/03b-dashboard-dark.png)](public/screenshots/03b-dashboard-dark.png) |
+
+### Trip details
+
+| Route | Expenses | Settlement |
+|---|---|---|
+| [![Route](public/screenshots/04-route-mobile.png)](public/screenshots/04-route-mobile.png) | [![Expenses](public/screenshots/05-expenses-mobile.png)](public/screenshots/05-expenses-mobile.png) | [![Settlement](public/screenshots/06-settle-mobile.png)](public/screenshots/06-settle-mobile.png) |
+
+### Account
+
+| Profile |
+|---|
+| [![Profile](public/screenshots/07-profile-mobile.png)](public/screenshots/07-profile-mobile.png) |
 
 Regenerate with `SMOKE_BASE_URL=http://localhost:3000 npm run screenshots`; the script creates a throwaway account and deletes it afterwards.
-
-## 12. Known limitations
-
-- One currency per trip. The country/currency is locked once the first expense exists so historical amounts cannot silently change meaning.
-- Accounts use a username and password with server-side scrypt hashing and a 30-day session token kept in browser storage; there is no email verification, forgotten-password reset or OAuth provider. Signed-in users can change their password from the Profile page; doing so revokes every session on every device, including the current one.
-- Trips created before the account migration have no `user_id` link and do not appear on a second device until joined again.
-- Anyone with a join code can create a member in an active trip; the account link only applies to members created or joined while signed in.
-- The demo trip is public and resettable; its seeded tokens are not secret.
-- Realtime is a bonus; polling is the guaranteed sync path.
-- LLM and Maps APIs are not used; no external API keys are required.
