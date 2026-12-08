@@ -166,6 +166,23 @@ create table if not exists public.sessions (
 alter table public.members add column if not exists user_id uuid references public.users(id);
 create index if not exists members_user_idx on public.members(user_id);
 
+do $$
+declare constraint_name text;
+begin
+  select conname into constraint_name
+  from pg_constraint
+  where conrelid = 'public.members'::regclass
+    and contype = 'f'
+    and confrelid = 'public.users'::regclass
+  limit 1;
+  if constraint_name is not null then
+    execute format('alter table public.members drop constraint %I', constraint_name);
+  end if;
+  alter table public.members
+    add constraint members_user_id_fkey
+    foreign key (user_id) references public.users(id) on delete cascade;
+end $$;
+
 alter table public.users enable row level security;
 alter table public.sessions enable row level security;
 

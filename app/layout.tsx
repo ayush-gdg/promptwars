@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Roboto, Roboto_Mono } from 'next/font/google';
+import { SWRProvider } from '@/components/SWRProvider';
 import './globals.css';
 
 // Material 3 uses Roboto for the type scale; Roboto Mono keeps money columns
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }}
         />
       </head>
-      <body>{children}</body>
+      <body><SWRProvider>{children}</SWRProvider></body>
     </html>
   );
 }

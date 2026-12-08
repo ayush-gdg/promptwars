@@ -1,5 +1,5 @@
 import { ApiError, handle, json, ok } from '@/lib/http';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireMember } from '@/lib/auth';
 import { db, unwrap } from '@/lib/supabase/server';
 import { logActivity } from '@/lib/server-helpers';
 import type { Member, Trip } from '@/lib/types';
@@ -9,11 +9,17 @@ type Params = { params: Promise<{ id: string; memberId: string }> };
 export async function PATCH(request: Request, context: Params) {
   return handle(async () => {
     const { id, memberId } = await context.params;
-    const admin = await requireAdmin(request, id);
+    const actor = await requireMember(request, id);
+    const isSelf = actor.id === memberId;
+    const isAdmin = actor.role === 'admin';
+    if (!isSelf && !isAdmin) throw new ApiError('Not allowed to update this member', 403);
     const trip = await unwrap<Trip>(db().from('trips').select('*').eq('id', id).maybeSingle());
     if (trip.status !== 'active') throw new ApiError('This trip is closed', 409);
 
     const body = await json<{ role?: string; left?: boolean; leftDate?: string }>(request);
+    if (isSelf && body.role !== undefined) {
+      throw new ApiError('Only an admin can change roles', 403);
+    }
     const patch: Record<string, unknown> = {};
     if (body.role === 'admin' || body.role === 'member') patch.role = body.role;
     if (body.left === true) {
@@ -28,7 +34,7 @@ export async function PATCH(request: Request, context: Params) {
 
     const { error } = await db().from('members').update(patch).eq('id', memberId).eq('trip_id', id);
     if (error) throw new Error(error.message);
-    await logActivity(id, admin.id, body.left === true ? 'member_left' : 'member_updated', {
+    await logActivity(id, actor.id, body.left === true ? 'member_left' : 'member_updated', {
       memberId,
       ...patch,
     });

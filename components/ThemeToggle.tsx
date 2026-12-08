@@ -16,6 +16,8 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     setDark(stored ? stored === 'dark' : prefersDark);
   }, []);
 
+  // Theme reveal uses View Transitions where available and a CSS ripple
+  // fallback elsewhere. prefers-reduced-motion skips both effects.
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     const next = !dark;
     const rect = event.currentTarget.getBoundingClientRect();

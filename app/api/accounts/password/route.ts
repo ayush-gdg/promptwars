@@ -41,6 +41,14 @@ export async function POST(request: Request) {
       .eq('id', user.id);
     if (error) throw new Error(error.message);
 
-    return ok({ changed: true });
+    // Security: a password change revokes every session on every device,
+    // including the one making the request.
+    const { error: sessionError } = await db()
+      .from('sessions')
+      .delete()
+      .eq('user_id', user.id);
+    if (sessionError) throw new Error(sessionError.message);
+
+    return ok({ changed: true, revoked: true });
   });
 }

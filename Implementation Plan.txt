@@ -624,6 +624,173 @@ E. JUDGEMENT CALLS
   [ ] Live public URL + GitHub repo + README + .env.example
   [ ] Unit tests passing; no secrets in repo
 
+--------------------------------------------------------------------------------
+18. IMPLEMENTED ADDITIONS (not in the original brief plan)
+--------------------------------------------------------------------------------
+
+A. USER ACCOUNTS (added late in the build)
+   - New tables: users (username, name, scrypt password hash), sessions
+     (30-day token), and members.user_id to link a person to their trips.
+   - supabase/accounts.sql contains the migration for existing projects;
+     schema.sql contains the same tables for fresh installs.
+   - API routes: /api/accounts/check, signup, login, me, password.
+   - First visit opens /signup; /login links back to it. Username availability
+     is checked against the database while typing.
+   - Login restores every active membership and its per-trip token on any
+     device. Trips created/joined while signed in are linked to the account.
+   - Dashboard removal marks that member as LEFT in the database (not just a
+     local hide), so the trip disappears from the account on every device.
+     /members POST detects an existing user_id and reactivates the original
+     membership on rejoin, preserving the original join date and eligibility.
+   - Memberships with a non-null left_date are excluded from account restore.
+
+B. UI EVOLUTION
+   - Material 3 token system replaced the paper/ink design: colour roles,
+     typescale, shapes, state layers, elevation and ripple theme transition.
+   - Light theme: pale blue gradient (#D6F3FC -> #A9E4F7 -> #6CBBD8).
+     Dark theme: pure OLED black. No silk texture (it was added then removed).
+   - First-load screen redesigned from the supplied sign-in mockup and then
+     adapted into /signup and /login: dot-matrix TripSplit wordmark, pill
+     inputs with placeholder-only labels, custom eye reveal toggle, and a
+     cross-link between login and signup.
+   - Dashboard header uses a dot-matrix TripSplit wordmark, a name pill, the
+     theme icon and a floating navigation pill (Home / + / Profile).
+   - Trip details uses a floating navigation pill for Route/Expenses/Balances/
+     Settle; header groups theme, join code and member count on one row.
+   - Custom M3 date picker in the create-trip sheet (no native OS calendar).
+   - Settlement charts use rounded, pill-shaped bars.
+   - Profile page: editable name, @username, cross-trip stats, change password
+     and log out.
+
+C. PERFORMANCE
+   - Global SWR cache provider: no revalidation on focus/stale, previous data
+     kept during navigation, 60s dedupe. Live freshness still via polling and
+     optional Realtime.
+   - Demo access is idempotent: an existing DEMO01 trip is reused and cached
+     locally, so repeat visits skip a full seed and most network calls.
+   - Measured repeat trip navigation improved from ~3.5s to ~1.4s.
+
+--------------------------------------------------------------------------------
+19. FUTURE CHANGES / ROADMAP
+--------------------------------------------------------------------------------
+
+   1. Apply supabase/accounts.sql in the live Supabase project before testing
+      accounts on the deployed URL; verify signup, login, cross-device restore,
+      leave and rejoin there (local checks already pass).
+   2. Redeploy to Vercel after the account changes and keep the three env vars.
+   3. Add screenshots for the signup/login screens, dashboard, route, expenses
+     and settlement; add the optional 2-minute demo video.
+   4. Run the Section 5 hidden-test checklist against the live site, including
+     two browsers/devices and a cleared-browser-data re-login.
+   5. Known limitation to decide on: no email verification or forgotten-password
+     reset. Add only if time permits; keep deterministic money logic untouched.
+   6. Migrate any pre-account trips to user_id so they restore on a new device.
+   7. Surface the existing activities table as an in-app activity timeline if
+     time remains after the core flow is verified.
+   8. Re-run Lighthouse after the account UI changes; earlier production scores
+     were ~91/100/96/100 (home) and ~96/100/96/100 (profile).
+   9. Re-check layout at 390px and 1440px after every further UI edit.
+  10. Submit before 8 DEC 2026, 18:00 IST with the live URL and GitHub link.
+
+--------------------------------------------------------------------------------
+20. IMPROVEMENT PLAN (post-audit)
+--------------------------------------------------------------------------------
+
+Scope: code quality, efficiency, session revocation, testing and phone
+screenshots. Do not change the deterministic money algorithms. Live deployment
+checks are deferred until the user supplies the Vercel URL.
+
+A. CODE QUALITY
+   1. Commit the current working tree. The audit found 12 modified files and
+      two untracked files (components/PasswordField.tsx, SWRProvider.tsx).
+      A deploy from this tree would omit them.
+   2. Remove the hardcoded LAN IP from next.config.ts. Replace
+      allowedDevOrigins with an environment-driven list (for example
+      process.env.ALLOWED_DEV_ORIGINS?.split(',') ?? []) so the config is
+      portable; document the variable in .env.example and README.
+   3. Add a lint/typecheck script chain:
+      "check": "tsc --noEmit && vitest run && next build"
+      Keep TypeScript strict; do not add noUnusedLocals until existing code is
+      cleaned up.
+   4. Add a concise error boundary for unexpected client errors so a failure
+      shows a recovery action instead of a blank screen.
+   5. Document rollback for supabase/accounts.sql (drop sessions, users and the
+      members.user_id column) and add ON DELETE CASCADE to the user link (or a
+      cleanup procedure) — deleting a user currently returns 409 if members
+      still reference them.
+
+B. EFFICIENCY
+   1. Keep the current SWR cache provider (no refetch on focus/stale,
+      keepPreviousData, 60s dedupe) and lazy-loaded Supabase Realtime.
+   2. Make /api/health verify the database with a trivial Supabase query and
+      report dependency status, not only {status:'up'}.
+   3. Prefetch the dashboard and trip routes on navigation pill hover/touch;
+      prefetch each trip route when its dashboard row is hovered.
+   4. Cache /api/accounts/me through a useAccount SWR hook with localStorage
+      fallback so dashboard/profile switches do not repeat that request.
+   5. Let the trip page derive tripId from the locally saved trip list by code
+      before falling back to /api/trips/lookup/[code], removing one sequential
+      request from repeat navigation.
+   6. Add a bundle-size budget check to CI and revisit lucide imports if the
+      first-load bundle grows materially.
+
+C. SESSION REVOCATION ON PASSWORD CHANGE
+   1. In app/api/accounts/password/route.ts, after updating password_hash,
+      delete every row in public.sessions for that user id.
+   2. Return {changed:true, revoked:true} so the client knows all devices were
+      signed out.
+   3. In app/profile/page.tsx, on success call clearSession(), clear the local
+      account/name/member tokens, show "Password changed — please log in again"
+      and router.replace('/login?next=/profile').
+   4. Add an API test: change password with session A, then /api/accounts/me
+      with session A must return 401.
+   5. Document the behaviour in README (all devices are signed out after a
+      password change; no "remember this device" exception).
+
+D. TESTING
+   1. Keep the existing 10 money/settlement unit tests; add
+      tests/accounts.test.ts for username normalization/validation, scrypt
+      hash/verify round-trip and wrong-password rejection.
+   2. Add .github/workflows/ci.yml running npm ci, npm run check on pushes and
+      PRs. CI must be green before a release.
+   3. Add committed Playwright E2E under tests/e2e/ with playwright.config.ts
+      and "test:e2e": signup -> create trip -> join via code in a second
+      context -> add expense -> settle -> change password -> old session 401.
+      Use a dedicated test Supabase project or a seeded throwaway account and
+      clean it up in afterAll.
+   4. Add a coverage threshold for lib/money.ts, eligibility, balances,
+      settlement and accounts helpers; money logic should stay near 100%.
+   5. Add a small API smoke test script that checks /api/health, countries and
+      demo lookup against a configured base URL (used for live checks later).
+
+E. PHONE SCREENSHOTS AND README
+   1. Add scripts/screenshots.mjs using the installed Playwright Chromium with
+      a phone viewport (390x844, deviceScaleFactor 2, touch enabled).
+   2. Capture, in both light and dark theme where relevant:
+      - /signup and /login
+      - dashboard with at least two saved trips and the empty state
+      - trip Route, Expenses, Balances and Settle tabs
+      - /profile
+      Use a throwaway account created through /api/accounts/signup and delete
+      it plus its trips at the end of the script.
+   3. Save PNGs under public/screenshots/ in this working directory with
+      stable names, for example 01-signup-mobile.png, 02-dashboard-mobile.png,
+      03-route-mobile.png, 04-settle-mobile.png.
+   4. Replace the README "Screenshots" placeholder with a table of relative
+      image links and a one-line note on how to regenerate them.
+   5. Commit the screenshots and the script.
+
+F. ACCEPTANCE CRITERIA
+   - git status is clean after the work is committed.
+   - npm run check passes: tsc, unit tests and production build.
+   - CI workflow exists and is green on a test push.
+   - Changing a password invalidates all sessions, including the current one.
+   - /api/health fails when Supabase is unreachable.
+   - Phone screenshots exist under public/screenshots/ and render in README.
+   - Lighthouse remains >=90 performance and 100 accessibility on the entry
+     page after the changes.
+   - No live-URL work is performed until the user supplies it.
+
 ================================================================================
 END OF PLAN
 ================================================================================

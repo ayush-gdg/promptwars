@@ -18,6 +18,10 @@ export function DashboardNav({
   const pillRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    router.prefetch('/');
+  }, [router]);
+
+  useEffect(() => {
     if (!expanded) return;
     const onPointerDown = (event: PointerEvent) => {
       if (!pillRef.current?.contains(event.target as Node)) setExpanded(false);

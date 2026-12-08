@@ -1,7 +1,8 @@
 import type { Expense, ExpenseSplit, Member } from './types';
 
-// Eligibility is computed at READ time so a later admin override always
-// recomputes correctly. Membership is compared at DATE level.
+// Brief §4.3: late joiners and early leavers. Eligibility is computed at READ
+// time so a later admin override always recomputes correctly. Membership is
+// compared at DATE level, matching the join/leave dates stored per member.
 export function eligibleMemberIds(expense: Expense, members: Member[]): string[] {
   const rows: ExpenseSplit[] = expense.splits ?? [];
 

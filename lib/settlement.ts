@@ -1,7 +1,8 @@
 import type { MemberBalance, SettlementPayment } from './types';
 
-// Greedy max-creditor / max-debtor matching: at most n-1 transfers, and it
-// collapses circular debts (A->B->C->A) into direct payments.
+// Brief §4.5 / §5: settlement uses greedy max-creditor / max-debtor matching.
+// At most n-1 transfers are produced, and circular debts (A->B->C->A) collapse
+// into direct payments. Amounts are already integer minor units.
 export function simplifyDebts(balances: MemberBalance[]): SettlementPayment[] {
   const creditors = balances
     .filter((b) => b.netMinor > 0)

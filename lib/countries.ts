@@ -1,4 +1,6 @@
 // Static, dependency-free country -> currency table. No external API or key.
+// minorDigits follows ISO 4217 (JPY/KRW = 0, KWD/BHD = 3, most currencies = 2)
+// so formatting and integer minor-unit math stay consistent across countries.
 // Countries are shown at trip creation; the server derives currency from the code.
 
 export type Country = {

@@ -7,6 +7,10 @@ import type { Stop, TravelMode, Trip } from '@/lib/types';
 type Params = { params: Promise<{ id: string }> };
 const MODES: TravelMode[] = ['car', 'bus', 'train', 'flight', 'bike', 'walk'];
 
+// Brief §4.2 / §5: stops are shared and ordered. Inserting in the middle
+// renumbers later positions in one transaction so every member sees the same
+// route order; mode_to_next stays attached to the "from" stop.
+
 export async function POST(request: Request, context: Params) {
   return handle(async () => {
     const { id } = await context.params;

@@ -3,16 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Compass } from 'lucide-react';
+import { ArrowRight, Compass, Eye, EyeOff } from 'lucide-react';
 import {
   api,
   getSession,
-  restoreMemberships,
+  saveAccountPayload,
   saveDemoCache,
-  setAccount,
-  setLastName,
   setMemberId,
-  setSession,
   setToken,
   type AccountPayload,
 } from '@/lib/client';
@@ -40,6 +37,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [availability, setAvailability] = useState<Availability>('idle');
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (getSession()) router.replace(nextPath());
@@ -88,10 +86,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      setSession(result.token);
-      setAccount(result.account);
-      setLastName(result.account.name);
-      restoreMemberships(result.memberships);
+      saveAccountPayload(result);
       router.replace(nextPath());
       router.refresh();
     } catch (err) {
@@ -131,7 +126,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   })();
 
   return (
-    <div className="gate-shell">
+    <main className="gate-shell">
       <div className="gate-card">
         <div className="auth-head">
           <span className="gate-mark" aria-hidden="true">
@@ -179,10 +174,10 @@ export function AuthScreen({ mode }: { mode: Mode }) {
             )}
           </div>
 
-          <div className="auth-field">
+          <div className="auth-field auth-password">
             <input
               className="gate-input"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Password"
@@ -190,6 +185,15 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               autoComplete={isSignup ? 'new-password' : 'current-password'}
               minLength={6}
             />
+            <button
+              type="button"
+              className="gate-reveal"
+              onClick={() => setShowPassword((current) => !current)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              title={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+            </button>
           </div>
 
           {error && <div className="auth-error" role="alert">{error}</div>}
@@ -223,6 +227,6 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           <ThemeToggle />
         </div>
       </div>
-    </div>
+    </main>
   );
 }

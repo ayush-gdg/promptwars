@@ -1,4 +1,6 @@
-// Deterministic, integer-only money maths. No floats for amounts.
+// Brief §4.3 / §5: money is handled in integer minor units, splits support
+// equal and exact modes, and the parts must always add up to the whole.
+// Invariants here are covered by tests/logic.test.ts.
 
 export function splitMinor(
   totalMinor: number,

@@ -39,8 +39,9 @@ export async function membershipsForUser(userId: string) {
   const { db } = await import('./supabase/server');
   const { data } = await db()
     .from('members')
-    .select('id, trip_id, trips(join_code, name, status), member_tokens(token)')
-    .eq('user_id', userId);
+    .select('id, trip_id, left_date, trips(join_code, name, status), member_tokens(token)')
+    .eq('user_id', userId)
+    .is('left_date', null);
 
   return (data ?? []).flatMap((row) => {
     const trip = Array.isArray(row.trips) ? row.trips[0] : row.trips;

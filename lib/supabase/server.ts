@@ -2,7 +2,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 let cached: SupabaseClient | null = null;
 
-// Service role: server-side only. Never expose this key to the browser.
+// Brief §7 / technical guidelines: all writes run through server route handlers
+// with the service-role key. It is never exposed to the browser; anon policies
+// only permit the reads needed for shared trip data.
 export function db(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

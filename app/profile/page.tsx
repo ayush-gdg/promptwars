@@ -24,14 +24,14 @@ import {
   restoreMemberships,
   setAccount,
   setLastName,
-  type Account,
-  type Membership,
+  useAccount,
   type SavedTrip,
 } from '@/lib/client';
 import { formatDate, formatMoney } from '@/lib/format';
 import { computeBalances } from '@/lib/balances';
 import type { TripSnapshot } from '@/lib/types';
 import { DotMatrixText } from '@/components/DotMatrixText';
+import { PasswordField } from '@/components/PasswordField';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Button, ConfirmDialog, Field, Sheet, Skeleton, ToastProvider, useToast } from '@/components/ui';
 
@@ -65,34 +65,29 @@ function ProfileInner() {
   const [stats, setStats] = useState<TripStat[]>([]);
   const [memberSince, setMemberSince] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  const { data: me, error: accountError } = useAccount();
 
-    if (!getSession()) {
+  useEffect(() => {
+    if (!getSession()) router.replace('/login');
+  }, [router]);
+
+  useEffect(() => {
+    if (accountError) {
+      clearLocalIdentity();
       router.replace('/login');
       return;
     }
+    if (!me) return;
+    let cancelled = false;
+
+    setAccount(me.account);
+    setUsername(me.account.username);
+    setLastName(me.account.name);
+    restoreMemberships(me.memberships);
+    setName(me.account.name);
+    setDraftName(me.account.name);
 
     (async () => {
-      let accountName = getLastName();
-      try {
-        const me = await api<{ account: Account; memberships: Membership[] }>('/api/accounts/me');
-        if (cancelled) return;
-        setAccount(me.account);
-        setUsername(me.account.username);
-        setLastName(me.account.name);
-        accountName = me.account.name;
-        // Make this account's trips available on this device (and back up
-        // anything this browser already knew about).
-        restoreMemberships(me.memberships);
-      } catch {
-        clearLocalIdentity();
-        router.replace('/login');
-        return;
-      }
-
-      setName(accountName);
-      setDraftName(accountName);
       const entries: SavedTrip[] = getSavedTrips();
       const results = await Promise.all(
         entries.map(async (entry) => {
@@ -131,7 +126,7 @@ function ProfileInner() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [me, accountError, router]);
 
   const logout = () => {
     clearLocalIdentity();
@@ -161,7 +156,9 @@ function ProfileInner() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      toast('Password updated');
+      clearLocalIdentity();
+      toast('Password changed — please log in again');
+      router.replace('/login?next=/profile');
     } catch (error) {
       toast((error as Error).message, 'error');
     } finally {
@@ -299,24 +296,21 @@ function ProfileInner() {
 
       <Sheet open={changingPassword} onClose={() => setChangingPassword(false)} title="Change password">
         <div className="space-y-5">
-          <Field
+          <PasswordField
             label="Current password"
-            type="password"
             autoComplete="current-password"
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
           />
-          <Field
+          <PasswordField
             label="New password"
-            type="password"
             autoComplete="new-password"
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
             hint="At least 6 characters"
           />
-          <Field
+          <PasswordField
             label="Confirm new password"
-            type="password"
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}

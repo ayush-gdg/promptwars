@@ -12,6 +12,7 @@ import {
   getSavedTrips,
   getSession,
   restoreMemberships,
+  useAccount,
   saveDemoCache,
   saveTrip,
   setAccount,
@@ -19,10 +20,9 @@ import {
   setMemberId,
   setToken,
   useCountries,
-  type Account,
-  type Membership,
   type SavedTrip,
 } from '@/lib/client';
+import { formatDate } from '@/lib/format';
 import type { TripSnapshot } from '@/lib/types';
 import { CountrySelect } from '@/components/CountrySelect';
 import { DateField } from '@/components/DateField';
@@ -35,6 +35,8 @@ type TripCard = SavedTrip & {
   status?: string;
   origin?: string;
   destination?: string;
+  tripStartDate?: string;
+  tripEndDate?: string;
 };
 
 export default function HomePage() {
@@ -61,61 +63,78 @@ export default function HomePage() {
 
   const selected = (countries ?? []).find((c) => c.code === countryCode);
 
-  useEffect(() => {
-    let cancelled = false;
+  const dateRange = (start?: string, end?: string) => {
+    if (!start && !end) return '';
+    if (!start || !end) return formatDate(start || end);
+    const from = new Date(start);
+    const to = new Date(end);
+    if (
+      from.getMonth() === to.getMonth() &&
+      from.getFullYear() === to.getFullYear()
+    ) {
+      const month = new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' })
+        .format(to)
+        .toUpperCase();
+      return `${from.getDate()}–${to.getDate()} ${month}`;
+    }
+    return `${formatDate(start)} – ${formatDate(end)}`;
+  };
 
-    if (!getSession()) {
-      router.replace('/signup');
+  const { data: me, error: accountError } = useAccount();
+
+  useEffect(() => {
+    if (!getSession()) router.replace('/signup');
+  }, [router]);
+
+  useEffect(() => {
+    if (accountError) {
+      clearSession();
+      router.replace('/login');
       return;
     }
+    if (!me) return;
+    let cancelled = false;
 
-    (async () => {
-      try {
-        const me = await api<{ account: Account; memberships: Membership[] }>('/api/accounts/me');
-        if (cancelled) return;
-        setAccount(me.account);
-        setLastName(me.account.name);
-        setUserName(me.account.name);
-        // Restore this account's trips and per-trip tokens on this device.
-        restoreMemberships(me.memberships);
-      } catch {
-        clearSession();
-        router.replace('/login');
-        return;
-      }
+    setAccount(me.account);
+    setLastName(me.account.name);
+    setUserName(me.account.name);
+    // Restore this account's trips and per-trip tokens on this device.
+    restoreMemberships(me.memberships);
 
-      const allEntries = getSavedTrips();
-      for (const entry of allEntries) {
-        if (entry.code === 'DEMO01') forgetTrip(entry.id);
-      }
-      const entries = allEntries.filter((entry) => entry.code !== 'DEMO01');
-      const results = await Promise.all(
-        entries.map(async (entry) => {
-          try {
-            const snapshot = await api<TripSnapshot>(`/api/trips/${entry.id}`, {}, entry.id);
-            return {
-              ...entry,
-              name: snapshot.trip.name,
-              status: snapshot.trip.status,
-              origin: snapshot.trip.origin,
-              destination: snapshot.trip.destination,
-            } as TripCard;
-          } catch {
-            forgetTrip(entry.id);
-            return null;
-          }
-        }),
-      );
+    const allEntries = getSavedTrips();
+    for (const entry of allEntries) {
+      if (entry.code === 'DEMO01') forgetTrip(entry.id);
+    }
+    const entries = allEntries.filter((entry) => entry.code !== 'DEMO01');
+    void Promise.all(
+      entries.map(async (entry) => {
+        try {
+          const snapshot = await api<TripSnapshot>(`/api/trips/${entry.id}`, {}, entry.id);
+          return {
+            ...entry,
+            name: snapshot.trip.name,
+            status: snapshot.trip.status,
+            origin: snapshot.trip.origin,
+            destination: snapshot.trip.destination,
+            tripStartDate: snapshot.trip.start_date,
+            tripEndDate: snapshot.trip.end_date,
+          } as TripCard;
+        } catch {
+          forgetTrip(entry.id);
+          return null;
+        }
+      }),
+    ).then((results) => {
       if (cancelled) return;
       setTrips(results.filter((item): item is TripCard => item !== null));
       setTripsLoading(false);
       setReady(true);
-    })();
+    });
 
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [me, accountError, router]);
 
   const create = async () => {
     setBusy(true);
@@ -184,11 +203,23 @@ export default function HomePage() {
     router.push(`/join/${code}`);
   };
 
-  const removeTrip = (id: string) => {
+  const removeTrip = async (trip: TripCard) => {
+    const id = trip.id;
+    if (trip.memberId) {
+      try {
+        await api(
+          `/api/trips/${id}/members/${trip.memberId}`,
+          { method: 'PATCH', body: JSON.stringify({ left: true }) },
+          id,
+        );
+        toast('You left the trip. Rejoin with the code to restore your place.');
+      } catch (error) {
+        toast(`Removed here, but could not update membership: ${(error as Error).message}`, 'error');
+      }
+    }
     forgetTrip(id);
     hideTrip(id);
-    setTrips((current) => current.filter((trip) => trip.id !== id));
-    toast('Removed from your dashboard');
+    setTrips((current) => current.filter((item) => item.id !== id));
   };
 
   if (!ready) {
@@ -236,31 +267,41 @@ export default function HomePage() {
           ) : (
             <ul className="list-none m-0 p-0 space-y-3">
               {trips.map((trip) => (
-                <li key={trip.id} className="m3-card !p-4 trip-row">
-                  <span
-                    className="w-10 h-10 rounded-full flex items-center justify-center flex-none"
-                    style={{ background: 'var(--md-sys-color-secondary-container)', color: 'var(--md-sys-color-on-secondary-container)' }}
-                  >
+                <li
+                  key={trip.id}
+                  className="trip-entry"
+                  onMouseEnter={() => router.prefetch(`/trips/${trip.code}`)}
+                  onFocus={() => router.prefetch(`/trips/${trip.code}`)}
+                >
+                  <span className="trip-entry-icon">
                     <Globe2 size={18} strokeWidth={1.75} />
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium truncate">{trip.name}</div>
-                    <div className="stamp mt-1 truncate">
-                      {trip.origin || '—'} → {trip.destination || '—'} · {trip.code}
+                  <div className="trip-entry-main">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="trip-entry-title truncate">{trip.name}</span>
+                      <span className="stamp num flex-none">{trip.code}</span>
+                    </div>
+                    <div className="stamp trip-entry-meta truncate">
+                      {trip.origin || '—'} → {trip.destination || '—'}
+                      {trip.tripStartDate || trip.tripEndDate
+                        ? ` · ${dateRange(trip.tripStartDate, trip.tripEndDate)}`
+                        : ''}
                     </div>
                   </div>
-                  <span className={`tag ${trip.status === 'closed' ? 'tag-signal' : 'tag-active'}`}>
-                    {trip.status ?? 'active'}
-                  </span>
-                  <Button size="small" onClick={() => router.push(`/trips/${trip.code}`)}>Open</Button>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-icon"
-                    onClick={() => setPendingRemove(trip)}
-                    aria-label={`Remove ${trip.name} from dashboard`}
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  <div className="trip-entry-actions">
+                    <span className={`tag ${trip.status === 'closed' ? 'tag-signal' : 'tag-active'}`}>
+                      {trip.status ?? 'active'}
+                    </span>
+                    <Button size="small" onClick={() => router.push(`/trips/${trip.code}`)}>Open</Button>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-icon"
+                      onClick={() => setPendingRemove(trip)}
+                      aria-label={`Remove ${trip.name} from dashboard`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -271,11 +312,11 @@ export default function HomePage() {
       <ConfirmDialog
         open={Boolean(pendingRemove)}
         title="Remove trip from dashboard?"
-        message={pendingRemove ? `“${pendingRemove.name}” is taken off this device's trip list. The trip itself stays available with its invite code.` : ''}
+        message={pendingRemove ? `You will leave “${pendingRemove.name}”. It will disappear from your trips on every device until you rejoin with the invite code.` : ''}
         confirmLabel="Remove"
         onCancel={() => setPendingRemove(null)}
         onConfirm={() => {
-          if (pendingRemove) removeTrip(pendingRemove.id);
+          if (pendingRemove) void removeTrip(pendingRemove);
           setPendingRemove(null);
         }}
       />

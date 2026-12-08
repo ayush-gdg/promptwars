@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import useSWR from 'swr';
-import { realtime } from './supabase/client';
 import type { Analysis, TripSnapshot } from './types';
 
 export type ApiResponse<T> =
@@ -21,6 +20,7 @@ const TRIPS_KEY = 'tripsplit.trips';
 const HIDDEN_KEY = 'tripsplit.hiddenTrips';
 const SESSION_KEY = 'tripsplit.session';
 const ACCOUNT_KEY = 'tripsplit.account';
+const ACCOUNT_CACHE_KEY = 'tripsplit.accountCache';
 
 export type Account = { id: string; username: string; name: string };
 export type Membership = {
@@ -54,6 +54,30 @@ export function getAccount(): Account | null {
 
 export function setAccount(account: Account) {
   window.localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
+}
+
+export type AccountData = { account: Account; memberships: Membership[] };
+
+export function getAccountCache(): AccountData | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const value = window.localStorage.getItem(ACCOUNT_CACHE_KEY);
+    return value ? (JSON.parse(value) as AccountData) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setAccountCache(data: AccountData) {
+  window.localStorage.setItem(ACCOUNT_CACHE_KEY, JSON.stringify(data));
+}
+
+export function saveAccountPayload(payload: AccountPayload) {
+  setSession(payload.token);
+  setAccount(payload.account);
+  setAccountCache({ account: payload.account, memberships: payload.memberships });
+  setLastName(payload.account.name);
+  restoreMemberships(payload.memberships);
 }
 
 // Trips the user took off this device's dashboard. They stay on the account so
@@ -161,6 +185,7 @@ export function clearLocalIdentity() {
   store.removeItem(HIDDEN_KEY);
   store.removeItem(SESSION_KEY);
   store.removeItem(ACCOUNT_KEY);
+  store.removeItem(ACCOUNT_CACHE_KEY);
   const keys: string[] = [];
   for (let i = 0; i < store.length; i += 1) {
     const key = store.key(i);
@@ -215,11 +240,29 @@ export async function api<T>(path: string, options: RequestInit = {}, tripId?: s
   return payload.data;
 }
 
+export function useAccount() {
+  const [session, setSessionState] = useState<string | null>(null);
+  useEffect(() => {
+    setSessionState(getSession());
+  }, []);
+
+  return useSWR<AccountData, Error, [string, string] | null>(
+    session ? ['account', session] : null,
+    () => api<AccountData>('/api/accounts/me'),
+    {
+      fallbackData: getAccountCache() ?? undefined,
+      revalidateIfStale: false,
+      revalidateOnFocus: false,
+      dedupingInterval: 300_000,
+    },
+  );
+}
+
 export function useTrip(tripId: string | null) {
   return useSWR<TripSnapshot, Error, [string, string] | null>(
     tripId ? ['trip', tripId] : null,
     ([, id]) => api<TripSnapshot>(`/api/trips/${id}`, {}, id),
-    { refreshInterval: 5000, revalidateOnFocus: true },
+    { refreshInterval: 5000, revalidateIfStale: false, dedupingInterval: 60_000 },
   );
 }
 
@@ -231,7 +274,7 @@ export function useAnalysis(tripId: string | null) {
   return useSWR<AnalysisPayload, Error, [string, string] | null>(
     tripId ? ['analysis', tripId] : null,
     ([, id]) => api<AnalysisPayload>(`/api/trips/${id}/analysis`, {}, id),
-    { refreshInterval: 8000, revalidateOnFocus: true },
+    { refreshInterval: 8000, revalidateIfStale: false, dedupingInterval: 60_000 },
   );
 }
 
@@ -246,14 +289,24 @@ export function useCountries() {
 // Bonus layer: Realtime pushes instantly; polling remains the baseline.
 export function useRealtimeBridge(tripId: string | null, refresh: () => void) {
   useEffect(() => {
-    const client = realtime;
-    if (!tripId || !client) return;
-    const channel = client
-      .channel(`trip-${tripId}`)
-      .on('postgres_changes', { event: '*', schema: 'public' }, () => refresh())
-      .subscribe();
+    if (!tripId) return;
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    // Load Supabase only on trip pages that actually use Realtime.
+    void import('./supabase/client').then(({ realtime }) => {
+      const client = realtime;
+      if (cancelled || !client) return;
+      const channel = client
+        .channel(`trip-${tripId}`)
+        .on('postgres_changes', { event: '*', schema: 'public' }, () => refresh())
+        .subscribe();
+      cleanup = () => {
+        void client.removeChannel(channel);
+      };
+    });
     return () => {
-      void client.removeChannel(channel);
+      cancelled = true;
+      cleanup?.();
     };
   }, [tripId, refresh]);
 }

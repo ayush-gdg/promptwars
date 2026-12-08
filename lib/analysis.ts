@@ -13,7 +13,7 @@ export function buildAnalysis(expenses: Expense[], members: Member[]): Analysis 
   const categoryTotals: Record<string, number> = {};
   const dayTotals: Record<string, number> = {};
   for (const expense of expenses) {
-    const category = expense.category in categoryTotals ? expense.category : 'other';
+    const category = CATEGORIES.includes(expense.category) ? expense.category : 'other';
     categoryTotals[category] = (categoryTotals[category] ?? 0) + expense.amount_minor;
     dayTotals[expense.expense_date] = (dayTotals[expense.expense_date] ?? 0) + expense.amount_minor;
   }

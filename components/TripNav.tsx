@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { CircleCheck, Home, Receipt, Route as RouteIcon, Wallet } from 'lucide-react';
 
 export type TripTab = 'route' | 'expenses' | 'balances' | 'settle';
@@ -20,6 +22,11 @@ export function TripNav({
   onChange: (tab: TripTab) => void;
   onHome: () => void;
 }) {
+  const router = useRouter();
+  useEffect(() => {
+    router.prefetch('/');
+  }, [router]);
+
   return (
     <nav className="nav-pill trip-pill" aria-label="Trip sections">
       <button type="button" className="nav-pill-btn" onClick={onHome} aria-label="Dashboard" title="Dashboard">

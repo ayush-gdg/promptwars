@@ -152,6 +152,18 @@ P7 - RESPONSIVE PLACEMENT PASS
     right card, phones keep the single card. Verified at 390px and 1440px.
 [x] Trip-details small-screen pass: capped avatars at 4 with +N chip, hid the
     role label under 640px; audited all four tabs at 390px for overflow.
+[x] Enabled client-side caching with a global SWR provider (no refetch on
+    focus/stale, keepPreviousData, 60s dedupe); measured repeat trip navigation
+    3498ms -> 1389ms; test account/trip cleaned up afterwards
+[x] Dashboard trip removal now marks the member as LEFT in the database;
+    account restore excludes left memberships; rejoin with the same code
+    reactivates the original membership and preserves its join date
+[x] Verified leave -> login (0 memberships) -> rejoin -> login (1 membership);
+    test accounts/trips cleaned up
+[x] Implementation Plan.txt updated with implemented additions and roadmap
+[x] Added section 20: post-audit improvement plan (code quality, efficiency,
+    session revocation, testing, phone screenshots + README), with acceptance
+    criteria; implementation pending user go-ahead
 
 P8 - ACCOUNTS (SIGNUP / LOGIN)
 [x] Wired the existing accounts backend (users/sessions, scrypt hashing,

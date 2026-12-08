@@ -2,6 +2,10 @@ import { eligibleMemberIds } from './eligibility';
 import { normalizeExact, splitMinor } from './money';
 import type { Expense, Member, MemberBalance } from './types';
 
+// Brief §4.4 / §5: running net balances. A payer who is also in the split is
+// charged their own share, so that share cancels rather than creating a debt
+// to themselves.
+
 export function computeBalances(expenses: Expense[], members: Member[]): MemberBalance[] {
   const balances: Record<string, MemberBalance> = {};
   for (const member of members) {
