@@ -115,7 +115,7 @@ export function SelectField({
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open, selectedIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, selectedIndex]);
 
   const commit = (index: number) => {
     const item = items[index];
@@ -163,7 +163,6 @@ export function SelectField({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label={label}
-          aria-invalid={Boolean(error)}
           onClick={() => setOpen((current) => !current)}
         >
           {icon}

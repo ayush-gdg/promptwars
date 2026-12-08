@@ -1,11 +1,16 @@
 import { hashPassword, newSessionToken, normalizeUsername, validUsername } from '@/lib/accounts';
 import { ApiError, handle, json, ok } from '@/lib/http';
+import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { db } from '@/lib/supabase/server';
 
 type Body = { name?: string; username?: string; password?: string };
 
 export async function POST(request: Request) {
   return handle(async () => {
+    const limited = rateLimit(`signup:${clientIp(request)}`, 20, 15 * 60_000);
+    if (!limited.ok) {
+      throw new ApiError('Too many accounts created from this network. Try again later.', 429);
+    }
     const body = await json<Body>(request);
     const name = body.name?.trim() ?? '';
     const username = normalizeUsername(body.username ?? '');

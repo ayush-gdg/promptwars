@@ -106,7 +106,7 @@ function JoinInner() {
       <div className="stamp">INVITATION · {code}</div>
       <h1 className="display text-5xl sm:text-6xl leading-[1.08] mt-4 mb-3">Join the trip</h1>
       <p className="text-muted mb-8 text-pretty">
-        Confirm the name you'll use in this trip. Your join date is recorded automatically.
+        Confirm the name you&apos;ll use in this trip. Your join date is recorded automatically.
       </p>
 
       <div className="m3-card mb-6 !min-h-0">

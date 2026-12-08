@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Roboto, Roboto_Mono } from 'next/font/google';
 import { SWRProvider } from '@/components/SWRProvider';
 import './globals.css';
@@ -23,11 +24,14 @@ export const metadata: Metadata = {
   description: 'A collaborative group trip planner with multi-stop routes, shared expenses and fair settlement.',
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const headerList = await headers();
+  const nonce = headerList.get('x-nonce') ?? '';
   return (
     <html lang="en" className={`${body.variable} ${numbers.variable}`} suppressHydrationWarning>
       <head>
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{
             __html: `try{var t=localStorage.getItem('tripsplit.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}`,
           }}

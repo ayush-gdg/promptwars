@@ -25,32 +25,35 @@ export function DonutSVG({
 }) {
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
-  let offset = 0;
+  const segments = items.reduce<Array<{ item: (typeof items)[number]; index: number; length: number; dashOffset: number }>>(
+    (acc, item, index) => {
+      const fraction = total === 0 ? 0 : item.minor / total;
+      const length = fraction * circumference;
+      const previousEnd = acc.length ? -acc[acc.length - 1].dashOffset : 0;
+      acc.push({ item, index, length, dashOffset: -previousEnd });
+      return acc;
+    },
+    [],
+  );
 
   return (
     <div className="flex flex-wrap items-center gap-8">
       <svg viewBox="0 0 120 120" width="168" height="168" role="img" aria-label="Spending by category">
         <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--md-sys-color-outline-variant)" strokeWidth="12" />
         <g transform="rotate(-90 60 60)">
-          {items.map((item, index) => {
-            const fraction = total === 0 ? 0 : item.minor / total;
-            const length = fraction * circumference;
-            const dashOffset = -offset;
-            offset += length;
-            return (
-              <circle
-                key={item.label}
-                cx="60"
-                cy="60"
-                r={radius}
-                fill="none"
-                stroke={PALETTE[index % PALETTE.length]}
-                strokeWidth="12"
-                strokeDasharray={`${length} ${circumference - length}`}
-                strokeDashoffset={dashOffset}
-              />
-            );
-          })}
+          {segments.map(({ item, index, length, dashOffset }) => (
+            <circle
+              key={item.label}
+              cx="60"
+              cy="60"
+              r={radius}
+              fill="none"
+              stroke={PALETTE[index % PALETTE.length]}
+              strokeWidth="12"
+              strokeDasharray={`${length} ${circumference - length}`}
+              strokeDashoffset={dashOffset}
+            />
+          ))}
         </g>
         <text x="60" y="56" textAnchor="middle" className="num" fontSize="11" fill="var(--md-sys-color-on-surface-variant)">
           TOTAL

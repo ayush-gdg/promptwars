@@ -212,7 +212,6 @@ These work on the deployed site and are listed for scoring:
 - [x] GitHub repository link *(manual)*
 - [x] Screenshots (phone PNGs in `public/screenshots/`)
 - [x] Demo video (phone capture in `public/demo/`)
-- [ ] Submission before 8 DEC 2026, 18:00 IST *(manual)*
 
 ## 10. Lighthouse (production build, mobile emulation)
 
