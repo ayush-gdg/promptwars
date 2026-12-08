@@ -211,7 +211,7 @@ These work on the deployed site and are listed for scoring:
 - [x] Live public Vercel URL *(manual)*
 - [x] GitHub repository link *(manual)*
 - [x] Screenshots (phone PNGs in `public/screenshots/`)
-- [ ] Optional 2-minute demo video *(manual)*
+- [x] Demo video (phone capture in `public/demo/`)
 - [ ] Submission before 8 DEC 2026, 18:00 IST *(manual)*
 
 ## 10. Lighthouse (production build, mobile emulation)
@@ -255,3 +255,12 @@ All captures are phone-sized (390×844) and were generated with `npm run screens
 | [![Profile](public/screenshots/07-profile-mobile.png)](public/screenshots/07-profile-mobile.png) |
 
 Regenerate with `SMOKE_BASE_URL=http://localhost:3000 npm run screenshots`; the script creates a throwaway account and deletes it afterwards.
+
+## 12. Demo video
+
+A 36-second phone capture walks through the pre-filled demo trip: route with travel modes, late joiner, expenses, live balances and the final settlement.
+
+- [Watch MP4](public/demo/tripsplit-demo.mp4)
+- [Watch WebM](public/demo/tripsplit-demo.webm)
+
+Regenerate with `SMOKE_BASE_URL=http://localhost:3000 npm run demo:video`. The script uses a throwaway account and deletes it after recording.
