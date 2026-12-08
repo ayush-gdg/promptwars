@@ -4,7 +4,7 @@ A collaborative group trip planner with multi-stop routes, shared expenses and f
 
 Built solo for the **GDG IIT Patna × Hack2Skill** one-day hackathon.
 
-**Live deployment:** *add the Vercel URL here after deployment*
+**Live deployment:** https://tripsplit-ayush.vercel.app · **GitHub:** https://github.com/ayush-gdg/promptwars
 
 ---
 
@@ -58,7 +58,7 @@ Opening a trip shows a trip header (name, route, dates, country/currency copyabl
 - **Balances** — each member's paid, consumed and net position, plus your own net statement.
 - **Settle** — total and per-person spend, a category donut, a day-wise bar chart, paid-vs-consumed comparison, and the minimised settlement list. Available live as a preview and final when the trip is closed.
 
-Changes from one member are visible to others through 5-second polling, with optional Supabase Realtime push updates as a bonus.
+Changes from one member are visible to others through 5-second polling; the server is the source of truth.
 
 ---
 
@@ -71,7 +71,7 @@ Changes from one member are visible to others through 5-second polling, with opt
 | Join at any time, with join time recorded | `members.join_date` and `joined_at` set on join |
 | Mark members left/inactive from a point | `left_date` / `left_at`, Admin control in Members panel |
 | Two roles: Admin and Member | `members.role`; admin-only actions gated server-side |
-| Shared state across users | Server is source of truth; SWR polling + optional Realtime |
+| Shared state across users | Server is source of truth; SWR polling |
 | Origin, destination, any number of stops | Ordered `stops` table |
 | Add/remove/edit/reorder, insert in middle | Stop CRUD with position renumbering |
 | Mode per consecutive pair | `mode_to_next` on each stop, six modes |
@@ -122,7 +122,7 @@ All amounts are integers in the trip currency's **minor units** (paise for INR, 
 - **Tailwind CSS v4** with Material 3 colour roles, type scale, shapes and state layers; the supplied Teal Ocean palette, with a pale blue gradient (`#D6F3FC → #A9E4F7 → #6CBBD8`) used as the light-theme canvas on login, dashboard, trip and profile; dark theme uses pure OLED black
 - **Roboto** (UI) and **Roboto Mono** (money figures), self-hosted via `next/font`
 - **lucide-react** line-vector icons
-- **Supabase** Postgres; server-side service-role writes, read-only anonymous policies, optional Realtime
+- **Supabase** Postgres; server-side service-role writes, no anonymous table access (RLS lockdown)
 - **SWR** for polling and refresh; **Vitest** for unit tests
 - **Vercel** for deployment
 - Hand-drawn SVG/CSS charts — no chart library
@@ -141,7 +141,7 @@ All amounts are integers in the trip currency's **minor units** (paise for INR, 
    ALLOWED_DEV_ORIGINS=                # optional comma-separated dev hostnames
    ```
    Older projects may show anon/service_role JWT keys (`eyJ...`); they go in the same two slots.
-3. In the Supabase SQL Editor, run **`supabase/schema.sql`**. It creates tables, indexes, RLS read policies and the Realtime publication.
+3. In the Supabase SQL Editor, run **`supabase/schema.sql`**. It creates tables and indexes with RLS enabled and no anonymous grants. Existing projects must also run **`supabase/rls-lockdown.sql`**.
 4. **Existing projects only:** run **`supabase/accounts.sql`** in the SQL Editor to add the account tables (`users`, `sessions`) and the `members.user_id` link used for cross-device login. Fresh installs get these from `schema.sql`.
 5. **One-time grant for existing tables** — still in the SQL Editor, run:
    ```sql
@@ -188,15 +188,14 @@ These work on the deployed site and are listed for scoring:
 4. Floating navigation pill on the dashboard and on trip details.
 5. Hand-drawn SVG donut and CSS bar charts.
 6. Google Maps directions link with all stops as waypoints — no Maps API key.
-7. Supabase Realtime push updates on top of guaranteed polling.
-8. Activity timeline entries for key actions.
-9. Settlement summary copy to clipboard and CSV export.
-10. Admin include/exclude overrides on individual expense participants.
-11. First-load name setup with a local trip list and join confirmation screen.
-12. Profile page with editable name and cross-trip statistics.
-13. Purposeful motion: consistent entrance transitions for tab changes, sheets, menus, lists and empty states, a circular colour reveal with a ripple ring from the icon when switching theme, plus a Moon↔Sun icon rotation; `prefers-reduced-motion` respected.
-14. Fast demo access: the seeded trip is reused instead of recreated, and its id/code are cached locally so repeat visits skip the API entirely.
-15. Client-side data caching with SWR: revisiting a trip reuses cached data instead of showing loaders again; live freshness still comes from polling and Realtime.
+7. Activity timeline entries for key actions.
+8. Settlement summary copy to clipboard and CSV export.
+9. Admin include/exclude overrides on individual expense participants.
+10. First-load signup/login with cross-device session restore and a join confirmation screen.
+11. Profile page with editable name, @username, password change and cross-trip statistics.
+12. Purposeful motion: consistent entrance transitions, theme ripple reveal and Moon↔Sun icon rotation; `prefers-reduced-motion` respected.
+13. Fast demo access: the seeded trip is reused and cached locally so repeat visits skip most API calls.
+14. Client-side data caching with SWR: revisiting a trip reuses cached data; live freshness comes from polling.
 
 ---
 
@@ -208,8 +207,8 @@ These work on the deployed site and are listed for scoring:
 - [x] Responsive, accessible Material 3 frontend
 - [x] Pre-filled demo trip
 - [x] `.env.example`, README, source code
-- [x] Live public Vercel URL *(manual)*
-- [x] GitHub repository link *(manual)*
+- [x] [Live public Vercel URL](https://tripsplit-ayush.vercel.app)
+- [x] [GitHub repository link](https://github.com/ayush-gdg/promptwars)
 - [x] Screenshots (phone PNGs in `public/screenshots/`)
 - [x] Demo video (phone capture in `public/demo/`)
 
@@ -220,10 +219,26 @@ These work on the deployed site and are listed for scoring:
 | `/` | 99 | 100 | 100 | 100 | 0.8s | 0.8s | 90ms | 0 |
 | `/signup` | 98 | 100 | 100 | 100 | 0.8s | 0.8s | 160ms | 0 |
 | `/login` | 98 | 100 | 100 | 100 | 0.8s | 0.8s | 160ms | 0 |
-| `/profile` | 96 | 100 | 100 | 63 | 0.8s | 0.8s | 110ms | 0.118 |
+| `/profile` | 96 | 100 | 100 | 63 | 0.8s | 0.8s | 200ms | 0.065 |
 | `/trips/DEMO01` | 97 | 100 | 100 | 63 | 0.8s | 0.8s | 190ms | 0 |
 
-All pages pass Google's Core Web Vitals "good" thresholds for LCP (≤2.5s) and CLS (≤0.1), except `/profile` where CLS is 0.118 — slightly above the threshold, caused by skeleton-to-content replacement. The SEO score of 63 on `/profile` and trip pages is intentional: they are authenticated pages with `robots: noindex`, so they should not be indexed. Measured against `npm start` on localhost with mobile emulation; the dev server scores lower.
+All pages pass Google's Core Web Vitals "good" thresholds for LCP (≤2.5s) and CLS (≤0.1). The SEO score of 63 on `/profile` and trip pages is intentional: they are authenticated pages with `robots: noindex`, so they should not be indexed. Measured against `npm start` on localhost with mobile emulation; the dev server scores lower.
+
+### Live verification
+
+| Section 5 scenario | Evidence |
+|---|---|
+| Person joins mid-trip | `tests/logic.test.ts` + live join API smoke; join timestamp recorded |
+| Person leaves early | Unit tests + dashboard removal marks `left_date`; excluded from restore |
+| Partial split | Unit tests cover selected participants only |
+| Same payer in split | Unit test confirms own share nets to zero |
+| Uneven division | Unit test confirms shares sum exactly to total |
+| Circular debts | Unit test confirms direct simplified payments |
+| Concurrent edits | Server row-level updates + SWR polling; no whole-document writes |
+| Stop inserted mid-route | Stop CRUD renumbers positions in one request |
+| Mode changed between stops | `mode_to_next` saved on the from-stop |
+
+Live checks on `https://tripsplit-ayush.vercel.app`: signup → create trip → snapshot succeeded; anon DB read returns 401; service-role read returns 200; CSP nonce matches script nonce; no console errors.
 
 ## 11. Screenshots
 

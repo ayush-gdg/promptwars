@@ -41,6 +41,18 @@ test('signup opens the dashboard and a trip can be created', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'E2E Trip' })).toBeVisible({ timeout: 15_000 });
 });
 
+test('username check is rate limited', async ({ request }) => {
+  const ip = `10.9.8.${Math.floor(Math.random() * 200) + 1}`;
+  let lastStatus = 200;
+  for (let i = 0; i < 61; i += 1) {
+    const response = await request.get('/api/accounts/check?username=validname', {
+      headers: { 'x-forwarded-for': ip },
+    });
+    lastStatus = response.status();
+  }
+  expect(lastStatus).toBe(429);
+});
+
 test('password change revokes the old session on every device', async ({ request, page }) => {
   const account = await signup(request);
   const me = await request.get('/api/accounts/me', {

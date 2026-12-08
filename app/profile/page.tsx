@@ -222,16 +222,16 @@ function ProfileInner() {
         <section className="pt-10">
           <div className="section-head"><ChartIcon /><h2>Overview</h2></div>
           {loading ? (
-            <div className="space-y-4"><Skeleton height={180} /><Skeleton height={110} /></div>
+            <div className="space-y-4"><Skeleton height={300} /><Skeleton height={120} /></div>
           ) : (
             <div className="space-y-4">
-              <div className="m3-card !min-h-0 !p-5">
+              <div className="m3-card !min-h-[300px] !p-5">
                 <OverviewRow icon={<Compass size={18} strokeWidth={1.75} />} label="Trips" value={String(stats.length)} />
                 <OverviewRow icon={<Receipt size={18} strokeWidth={1.75} />} label="Expenses added" value={String(expensesAdded)} />
                 <OverviewRow icon={<ShieldCheck size={18} strokeWidth={1.75} />} label="Admin on" value={String(adminTrips)} />
                 <OverviewRow icon={<CalendarDays size={18} strokeWidth={1.75} />} label="Member since" value={memberSince ? formatDate(memberSince) : '—'} />
               </div>
-              <div className="m3-card !min-h-0 !p-5">
+              <div className="m3-card !min-h-[120px] !p-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <div className="stamp">Total paid</div>

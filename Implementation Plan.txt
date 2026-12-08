@@ -791,6 +791,28 @@ F. ACCEPTANCE CRITERIA
      page after the changes.
    - No live-URL work is performed until the user supplies it.
 
+--------------------------------------------------------------------------------
+21. PLAN TO REACH 98+ ACROSS THE EVALUATION FOCUS AREAS
+--------------------------------------------------------------------------------
+
+Impact tiers: High = Problem Statement Alignment, Security, Code Quality;
+Medium = Testing, Efficiency, Accessibility; Low = visual polish and extras.
+
+A. HIGH - ALIGNMENT: fill README live URL/GitHub links; remove stale Realtime
+   and anon-policy claims; mark delivered items without "(manual)"; add a live
+   Section 5 verification table.
+B. HIGH - SECURITY: add rate-limit unit tests and 429 E2E assertions; re-verify
+   live anon 401, service 200, nonce CSP, zero console errors.
+C. HIGH - CODE QUALITY: enforce coverage in CI; add account API tests.
+D. MEDIUM - TESTING: add live E2E for the Section 5 edge cases; keep smoke/E2E
+   in CI.
+E. MEDIUM - EFFICIENCY: fix profile CLS 0.118 by matching skeleton and loaded
+   panel heights; re-run Lighthouse to CLS <=0.1, performance >=98.
+F. MEDIUM - ACCESSIBILITY: axe sweep in both themes; verify focus order.
+G. LOW - EXTRAS: confirm every README extra works on the deployed site.
+H. ACCEPTANCE: live URLs in README; RLS locked; CI green with coverage;
+   Lighthouse >=98/100; submission before 8 DEC 18:00 IST.
+
 ================================================================================
 END OF PLAN
 ================================================================================
