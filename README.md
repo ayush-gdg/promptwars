@@ -4,7 +4,7 @@ A collaborative group trip planner with multi-stop routes, shared expenses and f
 
 Built solo for the **GDG IIT Patna × Hack2Skill** one-day hackathon.
 
-**Live deployment:** https://tripsplit-ayush.vercel.app · **GitHub:** https://github.com/ayush-gdg/promptwars
+**Live deployment:** https://tripsplit-ayush.vercel.app · **GitHub:** https://github.com/ayush-gdg/promptwars · **Verification evidence:** [EVIDENCE.md](EVIDENCE.md)
 
 ---
 
