@@ -144,7 +144,7 @@ All amounts are integers in the trip currency's **minor units** (paise for INR, 
    ```
    Older projects may show anon/service_role JWT keys (`eyJ...`); they go in the same two slots.
 3. In the Supabase SQL Editor, run **`supabase/schema.sql`**. It creates tables and indexes with RLS enabled and no anonymous grants. Existing projects must also run **`supabase/rls-lockdown.sql`**.
-4. **Existing projects only:** run **`supabase/accounts.sql`** in the SQL Editor to add the account tables (`users`, `sessions`) and the `members.user_id` link used for cross-device login. Fresh installs get these from `schema.sql`.
+4. **Existing projects only:** run **`supabase/accounts.sql`** in the SQL Editor to add the account tables (`users`, `sessions`) and the `members.user_id` link used for cross-device login. Fresh installs get these from `schema.sql`. Also run **`supabase/rate-limit.sql`** to enable shared throttling across serverless instances; until then the app fails open on rate limiting.
 5. **One-time grant for existing tables** — still in the SQL Editor, run:
    ```sql
    grant usage on schema public to service_role;

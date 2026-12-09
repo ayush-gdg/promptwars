@@ -12,7 +12,7 @@ type Body = { name?: string; username?: string; password?: string };
 
 export async function POST(request: Request) {
   return handle(async () => {
-    const limited = rateLimit(`signup:${clientIp(request)}`, 20, 15 * 60_000);
+    const limited = await rateLimit(`signup:${clientIp(request)}`, 20, 15 * 60);
     if (!limited.ok) {
       throw new ApiError(
         'Too many accounts created from this network. Try again later.',

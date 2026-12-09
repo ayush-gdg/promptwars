@@ -1,20 +1,43 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const rpc = vi.fn();
+vi.mock('../../lib/supabase/server', () => ({ db: () => ({ rpc }) }));
+
 import { clientIp, rateLimit } from '../../lib/rate-limit';
 
-describe('rate limiting', () => {
-  it('allows up to the limit then reports retryAfter', () => {
-    const key = `test-${Date.now()}-limit`;
-    expect(rateLimit(key, 2, 60_000).ok).toBe(true);
-    expect(rateLimit(key, 2, 60_000).ok).toBe(true);
-    const third = rateLimit(key, 2, 60_000);
-    expect(third.ok).toBe(false);
-    expect(third.retryAfter).toBeGreaterThan(0);
+describe('shared rate limiting', () => {
+  beforeEach(() => rpc.mockReset());
+
+  it('allows a request when the shared counter is under the limit', async () => {
+    rpc.mockResolvedValue({
+      data: [{ allowed: true, retry_after: 0 }],
+      error: null,
+    });
+    const result = await rateLimit('test-allow', 2, 60);
+    expect(result.ok).toBe(true);
+    expect(rpc).toHaveBeenCalledWith('rate_limit_check', {
+      p_key: 'test-allow',
+      p_limit: 2,
+      p_window_seconds: 60,
+    });
   });
 
-  it('starts a new window when it has expired', () => {
-    const key = `test-${Date.now()}-expiry`;
-    expect(rateLimit(key, 1, -1).ok).toBe(true);
-    expect(rateLimit(key, 1, -1).ok).toBe(true);
+  it('returns retryAfter when the shared counter is exhausted', async () => {
+    rpc.mockResolvedValue({
+      data: [{ allowed: false, retry_after: 42 }],
+      error: null,
+    });
+    const result = await rateLimit('test-block', 2, 60);
+    expect(result.ok).toBe(false);
+    expect(result.retryAfter).toBe(42);
+  });
+
+  it('fails open when the migration has not been applied', async () => {
+    rpc.mockResolvedValue({
+      data: null,
+      error: { message: 'function missing' },
+    });
+    expect((await rateLimit('test-fallback', 2, 60)).ok).toBe(true);
   });
 
   it('extracts the client IP from proxy headers', () => {

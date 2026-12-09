@@ -12,7 +12,7 @@ type Body = { username?: string; password?: string };
 
 export async function POST(request: Request) {
   return handle(async () => {
-    const limited = rateLimit(`login:${clientIp(request)}`, 30, 15 * 60_000);
+    const limited = await rateLimit(`login:${clientIp(request)}`, 30, 15 * 60);
     if (!limited.ok) {
       throw new ApiError('Too many login attempts. Try again later.', 429);
     }

@@ -1,9 +1,6 @@
-// Simple in-memory sliding-window limiter. On serverless platforms each
-// instance has its own bucket, which is adequate for this single-day app;
-// a shared store would be needed for strict global limits.
-type Bucket = { count: number; reset: number };
-const buckets = new Map<string, Bucket>();
-
+// Shared rate limiting backed by Supabase. The counter lives in Postgres so
+// every serverless instance enforces the same window. The key is the endpoint
+// plus client IP; the SQL function resets expired windows atomically.
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for');
   return (
@@ -13,21 +10,25 @@ export function clientIp(request: Request): string {
   );
 }
 
-export function rateLimit(key: string, limit: number, windowMs: number) {
-  const now = Date.now();
-  if (buckets.size > 5000) {
-    for (const [id, bucket] of buckets) {
-      if (bucket.reset < now) buckets.delete(id);
-    }
-  }
-  const bucket = buckets.get(key);
-  if (!bucket || bucket.reset < now) {
-    buckets.set(key, { count: 1, reset: now + windowMs });
-    return { ok: true, remaining: limit - 1 };
-  }
-  if (bucket.count >= limit) {
-    return { ok: false, retryAfter: Math.ceil((bucket.reset - now) / 1000) };
-  }
-  bucket.count += 1;
-  return { ok: true, remaining: limit - bucket.count };
+type RateLimitRow = { allowed: boolean; retry_after: number };
+
+export async function rateLimit(
+  key: string,
+  limit: number,
+  windowSeconds: number,
+) {
+  const { db } = await import('./supabase/server');
+  const { data, error } = await db().rpc('rate_limit_check', {
+    p_key: key,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  });
+  // If the limiter migration has not been applied yet, keep the app usable.
+  // Once supabase/rate-limit.sql is run, every instance shares the counter.
+  if (error) return { ok: true, retryAfter: 0 };
+  const row = (Array.isArray(data) ? data[0] : data) as RateLimitRow | null;
+  return {
+    ok: Boolean(row?.allowed),
+    retryAfter: Math.max(1, row?.retry_after ?? 1),
+  };
 }

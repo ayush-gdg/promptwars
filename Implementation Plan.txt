@@ -849,6 +849,63 @@ maintainability pass only. Verify with the same screenshots and E2E after each s
   10. Final gate: npm run lint, format:check, tsc, vitest, coverage, build,
       bundle:check, 3 E2E specs, Lighthouse unchanged, git tree clean.
 
+--------------------------------------------------------------------------------
+23. PLAN FOR 100/100 ON ALL SIX PARAMETERS
+--------------------------------------------------------------------------------
+
+Current: Code Quality 100, Security 96, Efficiency 92, Testing 92,
+Accessibility 100, Problem Statement Alignment 95. Code Quality and
+Accessibility already meet the target; do not change them.
+
+A. SECURITY 96 -> 100
+   1. Replace in-memory rate-limit buckets with a shared Supabase-backed
+      limiter so all serverless instances enforce the same window:
+        create table public.rate_limits (
+          key text primary key,
+          window_start timestamptz not null,
+          count integer not null
+        );
+      Add a security-definer function rate_limit_check(key, limit, window_seconds)
+      that upserts and resets expired windows atomically. RLS enabled, no anon
+      access, service role only. Keep the same limits: check 60/min, signup
+      20/15min, login 30/15min.
+   2. Add tests for the shared limiter and keep the 429 assertions.
+   3. Re-verify live: anon 401, CSP nonce matches script, zero console errors,
+      rate-limit 429 from two different instances/hosts.
+
+B. EFFICIENCY 92 -> 100
+   1. Set NEXT_PUBLIC_SITE_URL=https://tripsplit-ayush.vercel.app in Vercel
+      and redeploy so robots.txt/sitemap.xml use the canonical host (fixes
+      the login page SEO 91 -> 100).
+   2. Reduce TBT on the entry pages: code-split the analysis/charts module
+      with next/dynamic so SettleTab does not ship in the initial bundle, and
+      defer non-critical toast/provider setup.
+   3. Add font preload checks and confirm no render-blocking requests beyond
+      the self-hosted next/font files.
+   4. Re-run Lighthouse on all five pages; require performance >=98, LCP
+      <=1.0s, CLS <=0.1, accessibility/BP/SEO 100 where applicable.
+
+C. TESTING 92 -> 100
+   1. Add E2E specs for all nine Section 5 scenarios: mid-trip join, early
+      leave, partial split, self-payment, uneven amount, circular debt,
+      two simultaneous editors, mid-route stop insertion, mode change.
+   2. Add a unit test for membershipsForUser with a mocked Supabase client so
+      lib/accounts.ts coverage rises above 90%.
+   3. Record the live two-device run of those scenarios in EVIDENCE.md.
+
+D. ALIGNMENT 95 -> 100
+   1. Confirm canonical robots/sitemap from step B1.
+   2. Complete the live Section 5 evidence table from step C3.
+   3. Re-read README to ensure every claim is true on the deployed URL;
+      remove any feature that cannot be demonstrated.
+
+E. ACCEPTANCE
+   - Lighthouse >=98 performance on every page, 100 accessibility,
+     100 best practices, 100 SEO on public pages.
+   - Shared rate limiting enforced and tested across instances.
+   - E2E covers all Section 5 scenarios; EVIDENCE.md has live results.
+   - README has no stale claims; canonical URLs correct; git tree clean.
+
 ================================================================================
 END OF PLAN
 ================================================================================

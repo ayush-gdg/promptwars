@@ -3,12 +3,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { api, getMemberId, useTrip } from '@/lib/client';
 import { BalancesTab } from '@/components/BalancesTab';
 import { ExpensesTab } from '@/components/ExpensesTab';
 import { MembersPanel } from '@/components/MembersPanel';
 import { RouteTab } from '@/components/RouteTab';
-import { SettleTab } from '@/components/SettleTab';
+const SettleTab = dynamic(
+  () => import('@/components/SettleTab').then((module) => module.SettleTab),
+  { loading: () => <div className="skeleton !h-40" /> },
+);
 import { TripHeader } from '@/components/TripHeader';
 import { TripNav, type TripTab } from '@/components/TripNav';
 import {

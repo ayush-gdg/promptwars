@@ -4,7 +4,7 @@ import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { db } from '@/lib/supabase/server';
 
 export async function GET(request: Request) {
-  const limited = rateLimit(`check:${clientIp(request)}`, 60, 60_000);
+  const limited = await rateLimit(`check:${clientIp(request)}`, 60, 60);
   if (!limited.ok) {
     return NextResponse.json(
       { ok: false, error: 'Too many username checks. Try again shortly.' },

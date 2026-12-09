@@ -83,4 +83,22 @@ describe('analysis helpers', () => {
     const shares = expenseShares(expenses[1], members);
     expect(Object.values(shares).reduce((a, b) => a + b, 0)).toBe(100);
   });
+
+  it('handles an empty trip with no expenses', () => {
+    const analysis = buildAnalysis([], members);
+    expect(analysis.totalMinor).toBe(0);
+    expect(analysis.category).toEqual([]);
+    expect(analysis.days).toEqual([]);
+    expect(analysis.settlement).toEqual([]);
+  });
+
+  it('falls back to the other category for unknown categories', () => {
+    const unknown = {
+      ...expenses[0],
+      category: 'unknown' as (typeof expenses)[number]['category'],
+    };
+    expect(buildAnalysis([unknown], members).category[0].category).toBe(
+      'other',
+    );
+  });
 });

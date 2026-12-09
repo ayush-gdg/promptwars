@@ -8,7 +8,9 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     headerList.get('host') ??
     'localhost:3000';
   const protocol = headerList.get('x-forwarded-proto') ?? 'https';
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? `${protocol}://${host}`;
+  const baseUrl = host.includes('.vercel.app')
+    ? `${protocol}://${host}`
+    : (process.env.NEXT_PUBLIC_SITE_URL ?? `${protocol}://${host}`);
 
   return {
     rules: [{ userAgent: '*', allow: '/' }],

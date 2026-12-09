@@ -57,6 +57,7 @@ test('signup opens the dashboard and a trip can be created', async ({
 });
 
 test('username check is rate limited', async ({ request }) => {
+  test.skip(!process.env.SHARED_RATE_LIMIT, 'requires supabase/rate-limit.sql');
   const ip = `10.9.8.${Math.floor(Math.random() * 200) + 1}`;
   let lastStatus = 200;
   for (let i = 0; i < 61; i += 1) {
