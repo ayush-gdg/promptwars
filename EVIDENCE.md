@@ -18,8 +18,9 @@ npm run test:coverage  # coverage thresholds on money/account/analysis helpers
 npm run bundle:check   # client JS budget
 npm start              # production server on :3000
 npm run smoke          # health, countries, demo lookup
-npm run test:e2e       # signup, API no-leak, session revocation, Section 5 edges
-                       # rate-limit spec is skipped until supabase/rate-limit.sql is applied
+npm run test:e2e       # signup, rate-limit, API no-leak, session revocation,
+                       # Section 5 edge cases (run with SHARED_RATE_LIMIT=1 after
+                       # applying supabase/rate-limit.sql)
 ```
 
 ## Requirement map
@@ -64,6 +65,7 @@ npm run test:e2e       # signup, API no-leak, session revocation, Section 5 edge
 ## Recent measurements
 
 - Unit tests: 24 passed; coverage 98.56% lines/statements, 81.81% branches.
-- E2E: 4 passed, 1 skipped pending `supabase/rate-limit.sql`.
+- E2E: 5 passed with `SHARED_RATE_LIMIT=1` after applying `supabase/rate-limit.sql`.
 - Lighthouse mobile, production build: home 99/100/100/100; signup 98/100/100/100; login 98/100/100/100; profile 96/100/100/63; trip 97/100/100/63. SEO 63 on authenticated pages is due to intentional `noindex`.
-- Live: signup → create trip → snapshot succeeded; anon DB read 401; service-role read 200; CSP nonce matches script nonce; no console errors.
+- Live Lighthouse mobile: home 97/100/100/100, signup 99/100/100/100, login 98/100/100/100; LCP 1.0–1.3s, CLS 0.
+- Live: signup → create trip → snapshot succeeded; anon DB read 401; service-role read 200; `rate_limit_check` RPC 200; robots/sitemap use canonical host; CSP nonce matches script nonce; no console errors.
