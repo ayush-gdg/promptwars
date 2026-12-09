@@ -14,7 +14,9 @@ try {
   process.exit(1);
 }
 
-console.log(`Client JS: ${(total / 1024).toFixed(0)} KiB (limit ${(limit / 1024).toFixed(0)} KiB)`);
+console.log(
+  `Client JS: ${(total / 1024).toFixed(0)} KiB (limit ${(limit / 1024).toFixed(0)} KiB)`,
+);
 if (total > limit) {
   console.error('Bundle budget exceeded.');
   process.exit(1);

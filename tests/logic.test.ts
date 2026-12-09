@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { buildAnalysis } from '../lib/analysis';
 import { computeBalances } from '../lib/balances';
-import { COUNTRIES, currencyForCountry, flagEmoji, minorDigits } from '../lib/countries';
+import {
+  COUNTRIES,
+  currencyForCountry,
+  flagEmoji,
+  minorDigits,
+} from '../lib/countries';
 import { eligibleMemberIds } from '../lib/eligibility';
 import { formatMoney, majorToMinor, minorToInput } from '../lib/format';
 import { normalizeExact, splitMinor } from '../lib/money';
 import { simplifyDebts } from '../lib/settlement';
 import type { Expense, Member } from '../lib/types';
 
-const member = (id: string, join_date: string, left_date: string | null = null): Member => ({
+const member = (
+  id: string,
+  join_date: string,
+  left_date: string | null = null,
+): Member => ({
   id,
   trip_id: 't1',
   name: id,
@@ -88,9 +97,21 @@ describe('splitting', () => {
   });
 
   it('normalises exact splits with positive and negative residuals', () => {
-    expect(normalizeExact({ a: 40, b: 30, c: 30 }, 101)).toEqual({ a: 41, b: 30, c: 30 });
-    expect(normalizeExact({ a: 60, b: 30, c: 30 }, 101)).toEqual({ a: 41, b: 30, c: 30 });
-    expect(normalizeExact({ a: 50, b: 20, c: 20 }, 101)).toEqual({ a: 61, b: 20, c: 20 });
+    expect(normalizeExact({ a: 40, b: 30, c: 30 }, 101)).toEqual({
+      a: 41,
+      b: 30,
+      c: 30,
+    });
+    expect(normalizeExact({ a: 60, b: 30, c: 30 }, 101)).toEqual({
+      a: 41,
+      b: 30,
+      c: 30,
+    });
+    expect(normalizeExact({ a: 50, b: 20, c: 20 }, 101)).toEqual({
+      a: 61,
+      b: 20,
+      c: 20,
+    });
     expect(() => normalizeExact({}, 100)).toThrow();
   });
 });
@@ -107,11 +128,21 @@ describe('eligibility and balances', () => {
     const early = expense('e1', 100000, '2026-12-02', 'aman', ['aman', 'neha']);
     expect(eligibleMemberIds(early, members)).toEqual(['aman']);
 
-    const included = expense('e2', 100000, '2026-12-02', 'aman', ['aman', 'neha'], { neha: 'include' });
+    const included = expense(
+      'e2',
+      100000,
+      '2026-12-02',
+      'aman',
+      ['aman', 'neha'],
+      { neha: 'include' },
+    );
     expect(eligibleMemberIds(included, members)).toEqual(['aman', 'neha']);
 
     const left = member('karan', '2026-12-01', '2026-12-03');
-    const later = expense('e3', 100000, '2026-12-05', 'riya', ['karan', 'riya']);
+    const later = expense('e3', 100000, '2026-12-05', 'riya', [
+      'karan',
+      'riya',
+    ]);
     expect(eligibleMemberIds(later, [riyaMember(), left])).toEqual(['riya']);
   });
 
@@ -122,8 +153,17 @@ describe('eligibility and balances', () => {
   it('matches the worked Rajasthan scenario', () => {
     const expenses = [
       expense('hotel', 900000, '2026-12-01', 'aman', ['aman', 'riya', 'karan']),
-      expense('dinner', 240000, '2026-12-02', 'riya', ['aman', 'riya', 'karan']),
-      expense('scooter', 120000, '2026-12-04', 'karan', ['aman', 'riya', 'karan', 'neha']),
+      expense('dinner', 240000, '2026-12-02', 'riya', [
+        'aman',
+        'riya',
+        'karan',
+      ]),
+      expense('scooter', 120000, '2026-12-04', 'karan', [
+        'aman',
+        'riya',
+        'karan',
+        'neha',
+      ]),
     ];
     const balances = computeBalances(expenses, members);
     const byId = Object.fromEntries(balances.map((b) => [b.memberId, b]));
@@ -137,11 +177,16 @@ describe('eligibility and balances', () => {
     const analysis = buildAnalysis(expenses, members);
     expect(analysis.totalMinor).toBe(1260000);
     expect(analysis.settlement).toHaveLength(3);
-    expect(analysis.settlement.reduce((s, p) => s + p.amountMinor, 0)).toBe(490000);
+    expect(analysis.settlement.reduce((s, p) => s + p.amountMinor, 0)).toBe(
+      490000,
+    );
   });
 
   it('nets out a payer who is also in the split', () => {
-    const balances = computeBalances([expense('self', 300, '2026-12-01', 'aman', ['aman'])], members);
+    const balances = computeBalances(
+      [expense('self', 300, '2026-12-01', 'aman', ['aman'])],
+      members,
+    );
     expect(balances.find((b) => b.memberId === 'aman')?.netMinor).toBe(0);
   });
 });

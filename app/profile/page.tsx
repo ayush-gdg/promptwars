@@ -33,7 +33,15 @@ import type { TripSnapshot } from '@/lib/types';
 import { DotMatrixText } from '@/components/DotMatrixText';
 import { PasswordField } from '@/components/PasswordField';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { Button, ConfirmDialog, Field, Sheet, Skeleton, ToastProvider, useToast } from '@/components/ui';
+import {
+  Button,
+  ConfirmDialog,
+  Field,
+  Sheet,
+  Skeleton,
+  ToastProvider,
+  useToast,
+} from '@/components/ui';
 
 type TripStat = {
   id: string;
@@ -92,11 +100,18 @@ function ProfileInner() {
       const results = await Promise.all(
         entries.map(async (entry) => {
           try {
-            const snapshot = await api<TripSnapshot>(`/api/trips/${entry.id}`, {}, entry.id);
-            const balance = computeBalances(snapshot.expenses, snapshot.members).find(
-              (item) => item.memberId === entry.memberId,
+            const snapshot = await api<TripSnapshot>(
+              `/api/trips/${entry.id}`,
+              {},
+              entry.id,
             );
-            const member = snapshot.members.find((item) => item.id === entry.memberId);
+            const balance = computeBalances(
+              snapshot.expenses,
+              snapshot.members,
+            ).find((item) => item.memberId === entry.memberId);
+            const member = snapshot.members.find(
+              (item) => item.id === entry.memberId,
+            );
             return {
               id: entry.id,
               code: entry.code,
@@ -104,7 +119,9 @@ function ProfileInner() {
               role: member?.role ?? 'member',
               netMinor: balance?.netMinor ?? 0,
               paidMinor: balance?.paidMinor ?? 0,
-              expensesAdded: snapshot.expenses.filter((expense) => expense.created_by === entry.memberId).length,
+              expensesAdded: snapshot.expenses.filter(
+                (expense) => expense.created_by === entry.memberId,
+              ).length,
               currency: snapshot.trip.currency_code,
               digits: snapshot.trip.minor_digits,
               joinedAt: member?.joined_at ?? '',
@@ -118,7 +135,10 @@ function ProfileInner() {
       if (cancelled) return;
       const valid = results.filter((item): item is TripStat => item !== null);
       setStats(valid);
-      const dates = valid.map((item) => item.joinedAt).filter(Boolean).sort();
+      const dates = valid
+        .map((item) => item.joinedAt)
+        .filter(Boolean)
+        .sort();
       setMemberSince(dates[0] ?? null);
       setLoading(false);
     })();
@@ -144,8 +164,10 @@ function ProfileInner() {
 
   const changePassword = async () => {
     if (!currentPassword) return toast('Enter your current password', 'error');
-    if (newPassword.length < 6) return toast('New password needs at least 6 characters', 'error');
-    if (newPassword !== confirmPassword) return toast('New passwords do not match', 'error');
+    if (newPassword.length < 6)
+      return toast('New password needs at least 6 characters', 'error');
+    if (newPassword !== confirmPassword)
+      return toast('New passwords do not match', 'error');
     setSavingPassword(true);
     try {
       await api('/api/accounts/password', {
@@ -169,7 +191,10 @@ function ProfileInner() {
   const totalsByCurrency = (key: 'paidMinor' | 'netMinor') => {
     const map = new Map<string, { minor: number; digits: number }>();
     for (const stat of stats) {
-      const current = map.get(stat.currency) ?? { minor: 0, digits: stat.digits };
+      const current = map.get(stat.currency) ?? {
+        minor: 0,
+        digits: stat.digits,
+      };
       current.minor += stat[key];
       map.set(stat.currency, current);
     }
@@ -178,14 +203,19 @@ function ProfileInner() {
     );
   };
 
-  const expensesAdded = stats.reduce((sum, stat) => sum + stat.expensesAdded, 0);
+  const expensesAdded = stats.reduce(
+    (sum, stat) => sum + stat.expensesAdded,
+    0,
+  );
   const adminTrips = stats.filter((stat) => stat.role === 'admin').length;
 
   return (
     <>
-      <main className="max-w-4xl mx-auto px-5 py-12 sm:py-16">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-10">
-          <Link href="/" className="tag"><ArrowLeft size={14} /> Dashboard</Link>
+      <main className="mx-auto max-w-4xl px-5 py-12 sm:py-16">
+        <div className="mb-10 flex flex-wrap items-center justify-between gap-3">
+          <Link href="/" className="tag">
+            <ArrowLeft size={14} /> Dashboard
+          </Link>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -204,13 +234,20 @@ function ProfileInner() {
           <div className="flex flex-wrap items-center gap-4">
             <div className="min-w-0 flex-1">
               <div className="stamp">PROFILE</div>
-              <div className="mt-2"><DotMatrixText text={name || '?'} size={40} /></div>
-              {username && <div className="text-sm text-muted mt-2">@{username}</div>}
+              <div className="mt-2">
+                <DotMatrixText text={name || '?'} size={40} />
+              </div>
+              {username && (
+                <div className="text-muted mt-2 text-sm">@{username}</div>
+              )}
             </div>
             <button
               type="button"
               className="btn btn-outline btn-icon"
-              onClick={() => { setDraftName(name); setEditing(true); }}
+              onClick={() => {
+                setDraftName(name);
+                setEditing(true);
+              }}
               aria-label="Edit name"
               title="Edit name"
             >
@@ -220,26 +257,52 @@ function ProfileInner() {
         </div>
 
         <section className="pt-10">
-          <div className="section-head"><ChartIcon /><h2>Overview</h2></div>
+          <div className="section-head">
+            <ChartIcon />
+            <h2>Overview</h2>
+          </div>
           {loading ? (
-            <div className="space-y-4"><Skeleton height={300} /><Skeleton height={120} /></div>
+            <div className="space-y-4">
+              <Skeleton height={300} />
+              <Skeleton height={120} />
+            </div>
           ) : (
             <div className="space-y-4">
               <div className="m3-card !min-h-[300px] !p-5">
-                <OverviewRow icon={<Compass size={18} strokeWidth={1.75} />} label="Trips" value={String(stats.length)} />
-                <OverviewRow icon={<Receipt size={18} strokeWidth={1.75} />} label="Expenses added" value={String(expensesAdded)} />
-                <OverviewRow icon={<ShieldCheck size={18} strokeWidth={1.75} />} label="Admin on" value={String(adminTrips)} />
-                <OverviewRow icon={<CalendarDays size={18} strokeWidth={1.75} />} label="Member since" value={memberSince ? formatDate(memberSince) : '—'} />
+                <OverviewRow
+                  icon={<Compass size={18} strokeWidth={1.75} />}
+                  label="Trips"
+                  value={String(stats.length)}
+                />
+                <OverviewRow
+                  icon={<Receipt size={18} strokeWidth={1.75} />}
+                  label="Expenses added"
+                  value={String(expensesAdded)}
+                />
+                <OverviewRow
+                  icon={<ShieldCheck size={18} strokeWidth={1.75} />}
+                  label="Admin on"
+                  value={String(adminTrips)}
+                />
+                <OverviewRow
+                  icon={<CalendarDays size={18} strokeWidth={1.75} />}
+                  label="Member since"
+                  value={memberSince ? formatDate(memberSince) : '—'}
+                />
               </div>
               <div className="m3-card !min-h-[120px] !p-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
                     <div className="stamp">Total paid</div>
-                    <div className="num text-2xl mt-2 break-words">{totalsByCurrency('paidMinor').join(' · ') || '—'}</div>
+                    <div className="num mt-2 text-2xl break-words">
+                      {totalsByCurrency('paidMinor').join(' · ') || '—'}
+                    </div>
                   </div>
                   <div>
                     <div className="stamp">Net position</div>
-                    <div className="num text-2xl mt-2 break-words">{totalsByCurrency('netMinor').join(' · ') || '—'}</div>
+                    <div className="num mt-2 text-2xl break-words">
+                      {totalsByCurrency('netMinor').join(' · ') || '—'}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -248,26 +311,43 @@ function ProfileInner() {
         </section>
 
         <section className="pt-10">
-          <div className="section-head"><Compass size={18} strokeWidth={1.75} /><h2>Trip history</h2></div>
+          <div className="section-head">
+            <Compass size={18} strokeWidth={1.75} />
+            <h2>Trip history</h2>
+          </div>
           {stats.length === 0 ? (
-            <div className="rule-bottom pb-6 text-sm text-muted">No trips yet. Create or join one from the dashboard.</div>
+            <div className="rule-bottom text-muted pb-6 text-sm">
+              No trips yet. Create or join one from the dashboard.
+            </div>
           ) : (
-            <ul className="list-none m-0 p-0 space-y-4">
+            <ul className="m-0 list-none space-y-4 p-0">
               {stats.map((stat) => (
-                <li key={stat.id} className="m3-card !p-4 trip-row">
+                <li key={stat.id} className="m3-card trip-row !p-4">
                   <span
-                    className="w-10 h-10 rounded-full flex items-center justify-center flex-none"
-                    style={{ background: 'var(--md-sys-color-secondary-container)', color: 'var(--md-sys-color-on-secondary-container)' }}
+                    className="flex h-10 w-10 flex-none items-center justify-center rounded-full"
+                    style={{
+                      background: 'var(--md-sys-color-secondary-container)',
+                      color: 'var(--md-sys-color-on-secondary-container)',
+                    }}
                   >
                     <Compass size={18} strokeWidth={1.75} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="font-medium truncate">{stat.name}</div>
-                    <div className="stamp mt-1 truncate">{stat.code} · {stat.expensesAdded} expenses added</div>
+                    <div className="truncate font-medium">{stat.name}</div>
+                    <div className="stamp mt-1 truncate">
+                      {stat.code} · {stat.expensesAdded} expenses added
+                    </div>
                   </div>
                   <span className="tag">{stat.role}</span>
-                  <span className="num text-sm">{formatMoney(stat.netMinor, stat.currency, stat.digits)}</span>
-                  <Button size="small" onClick={() => router.push(`/trips/${stat.code}`)}>Open</Button>
+                  <span className="num text-sm">
+                    {formatMoney(stat.netMinor, stat.currency, stat.digits)}
+                  </span>
+                  <Button
+                    size="small"
+                    onClick={() => router.push(`/trips/${stat.code}`)}
+                  >
+                    Open
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -278,7 +358,12 @@ function ProfileInner() {
           <button
             type="button"
             className="btn btn-outline"
-            onClick={() => { setCurrentPassword(''); setNewPassword(''); setConfirmPassword(''); setChangingPassword(true); }}
+            onClick={() => {
+              setCurrentPassword('');
+              setNewPassword('');
+              setConfirmPassword('');
+              setChangingPassword(true);
+            }}
           >
             <KeyRound size={16} strokeWidth={1.75} /> Change password
           </button>
@@ -291,10 +376,17 @@ function ProfileInner() {
         message="Your name and saved trip access will be removed from this device. You can join again with an invite link."
         confirmLabel="Log out"
         onCancel={() => setConfirmLogout(false)}
-        onConfirm={() => { setConfirmLogout(false); logout(); }}
+        onConfirm={() => {
+          setConfirmLogout(false);
+          logout();
+        }}
       />
 
-      <Sheet open={changingPassword} onClose={() => setChangingPassword(false)} title="Change password">
+      <Sheet
+        open={changingPassword}
+        onClose={() => setChangingPassword(false)}
+        title="Change password"
+      >
         <div className="space-y-5">
           <PasswordField
             label="Current password"
@@ -315,8 +407,13 @@ function ProfileInner() {
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
           />
-          <div className="flex gap-2 justify-end">
-            <Button variant="outline" onClick={() => setChangingPassword(false)}>Cancel</Button>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setChangingPassword(false)}
+            >
+              Cancel
+            </Button>
             <Button onClick={changePassword} disabled={savingPassword}>
               {savingPassword ? 'Saving…' : 'Update password'}
             </Button>
@@ -326,9 +423,16 @@ function ProfileInner() {
 
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit name">
         <div className="space-y-5">
-          <Field label="Your name" value={draftName} onChange={(event) => setDraftName(event.target.value)} autoFocus />
-          <div className="flex gap-2 justify-end">
-            <Button variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
+          <Field
+            label="Your name"
+            value={draftName}
+            onChange={(event) => setDraftName(event.target.value)}
+            autoFocus
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
             <Button onClick={saveName}>Save</Button>
           </div>
         </div>
@@ -341,11 +445,19 @@ function ChartIcon() {
   return <Wallet size={18} strokeWidth={1.75} />;
 }
 
-function OverviewRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function OverviewRow({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
   return (
     <div className="overview-row flex items-center gap-3 py-3">
       <span style={{ color: 'var(--md-sys-color-primary)' }}>{icon}</span>
-      <span className="text-sm text-muted flex-1">{label}</span>
+      <span className="text-muted flex-1 text-sm">{label}</span>
       <span className="num text-base font-medium">{value}</span>
     </div>
   );

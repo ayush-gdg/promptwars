@@ -35,6 +35,7 @@ Extra points are available for useful features beyond the minimum, but they only
 ## 2. Product walkthrough
 
 ### First load, sign up and log in
+
 On the first visit the site opens the **sign-up** screen: a Teal Ocean canvas with a single centered card — small dot-matrix mark, your name, a unique username and a password. The username is checked against the database as you type, and the server stores a salted scrypt hash — never the password itself. A single link under the form goes to **Log in**, and the login screen links back to **Sign up**. Both screens share the same layout and show the form card only; the older left-side WELCOME hero has been removed. A **Demo trip** button stays available without signing in.
 
 After signing up or logging in, the session is restored on any device: the dashboard fetches every trip the account created or joined, along with that trip's member token. Trips created or joined while signed in are linked to the account through `members.user_id`, so clearing browser data and logging in again returns the same membership instead of creating a duplicate entry. The **Profile** icon shows the account name and cross-trip statistics.
@@ -51,6 +52,7 @@ The dashboard shows:
 Create trip opens as a Material 3 sheet. It asks for trip name, origin, destination, dates and a **country**, then derives the currency from the country. Join by code opens a sheet; submitting it goes to a confirmation screen showing **"Joining as X — change"** before the member is created.
 
 ### Trip details
+
 Opening a trip shows a trip header (name, route, dates, country/currency copyable join code, member avatars, admin Close trip) and a floating Material 3 navigation pill with **Dashboard**, **Route**, **Expenses**, **Balances** and **Settle**. The four trip sections switch with one tap.
 
 - **Route** — a transit-style diagram of stops. Add, edit, delete, reorder and insert stops in the middle; choose one of six modes for every leg (train, car/cab, bus, flight, bike, walking); record arrival/departure, stay duration and notes. A Google Maps directions link includes all stops as waypoints.
@@ -64,42 +66,42 @@ Changes from one member are visible to others through 5-second polling; the serv
 
 ## 3. Requirement coverage
 
-| Brief requirement | Implementation |
-|---|---|
+| Brief requirement                                         | Implementation                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------ |
 | Trip with name, origin, destination, dates, base currency | Create-trip sheet with country picker that sets the currency |
-| Invite via shareable link or join code | Copyable code chip, `/join/[code]`, join confirmation screen |
-| Join at any time, with join time recorded | `members.join_date` and `joined_at` set on join |
-| Mark members left/inactive from a point | `left_date` / `left_at`, Admin control in Members panel |
-| Two roles: Admin and Member | `members.role`; admin-only actions gated server-side |
-| Shared state across users | Server is source of truth; SWR polling |
-| Origin, destination, any number of stops | Ordered `stops` table |
-| Add/remove/edit/reorder, insert in middle | Stop CRUD with position renumbering |
-| Mode per consecutive pair | `mode_to_next` on each stop, six modes |
-| Stop arrival/departure, stay, notes | Fields on `stops` |
-| Route shared with group | All route mutations go through the server |
-| Expense fields and categories | `expenses` with category enum |
-| Equal and exact splits | `split_type` + deterministic rounding |
-| Late joiner / early leaver rule | Date-level eligibility + admin overrides |
-| Fixed costs known in advance | `is_fixed` flag |
-| Rounding always sums exactly | Integer minor units + largest-remainder method |
-| Live balances | `lib/balances.ts` |
-| End-of-trip analysis with charts | `/api/trips/[id]/analysis`, hand-drawn SVG/CSS charts |
-| Minimal settlement | Greedy debtor/creditor simplification |
-| Responsive, loading/empty/error states | Mobile-first M3 layout, skeletons, empty states, toasts |
+| Invite via shareable link or join code                    | Copyable code chip, `/join/[code]`, join confirmation screen |
+| Join at any time, with join time recorded                 | `members.join_date` and `joined_at` set on join              |
+| Mark members left/inactive from a point                   | `left_date` / `left_at`, Admin control in Members panel      |
+| Two roles: Admin and Member                               | `members.role`; admin-only actions gated server-side         |
+| Shared state across users                                 | Server is source of truth; SWR polling                       |
+| Origin, destination, any number of stops                  | Ordered `stops` table                                        |
+| Add/remove/edit/reorder, insert in middle                 | Stop CRUD with position renumbering                          |
+| Mode per consecutive pair                                 | `mode_to_next` on each stop, six modes                       |
+| Stop arrival/departure, stay, notes                       | Fields on `stops`                                            |
+| Route shared with group                                   | All route mutations go through the server                    |
+| Expense fields and categories                             | `expenses` with category enum                                |
+| Equal and exact splits                                    | `split_type` + deterministic rounding                        |
+| Late joiner / early leaver rule                           | Date-level eligibility + admin overrides                     |
+| Fixed costs known in advance                              | `is_fixed` flag                                              |
+| Rounding always sums exactly                              | Integer minor units + largest-remainder method               |
+| Live balances                                             | `lib/balances.ts`                                            |
+| End-of-trip analysis with charts                          | `/api/trips/[id]/analysis`, hand-drawn SVG/CSS charts        |
+| Minimal settlement                                        | Greedy debtor/creditor simplification                        |
+| Responsive, loading/empty/error states                    | Mobile-first M3 layout, skeletons, empty states, toasts      |
 
 ### Edge cases from Section 5
 
-| Scenario | Behaviour |
-|---|---|
-| Person joins mid-trip | Not charged for earlier expenses unless an Admin explicitly includes them |
-| Person leaves early | Not charged for expenses after their exit date |
-| Partial split | Only selected participants are charged |
-| Same person pays and is in split | Their own share cancels in the net calculation |
-| Amounts that don't divide evenly | Largest-remainder rounding in minor units; shares always sum to the total |
-| Circular debts (A→B→C→A) | Greedy settlement collapses them into direct payments |
-| Two people editing at once | Row-level server updates and polling convergence; no whole-document overwrites |
-| Stop added between two stops | Positions renumber; route order updates for everyone |
-| Mode changed between stops | `mode_to_next` is saved on the "from" stop and shown for that leg |
+| Scenario                         | Behaviour                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| Person joins mid-trip            | Not charged for earlier expenses unless an Admin explicitly includes them      |
+| Person leaves early              | Not charged for expenses after their exit date                                 |
+| Partial split                    | Only selected participants are charged                                         |
+| Same person pays and is in split | Their own share cancels in the net calculation                                 |
+| Amounts that don't divide evenly | Largest-remainder rounding in minor units; shares always sum to the total      |
+| Circular debts (A→B→C→A)         | Greedy settlement collapses them into direct payments                          |
+| Two people editing at once       | Row-level server updates and polling convergence; no whole-document overwrites |
+| Stop added between two stops     | Positions renumber; route order updates for everyone                           |
+| Mode changed between stops       | `mode_to_next` is saved on the "from" stop and shown for that leg              |
 
 ---
 
@@ -155,9 +157,7 @@ All amounts are integers in the trip currency's **minor units** (paise for INR, 
 6. Seed the demo trip by running `supabase/seed-demo.sql`, or open "Rajasthan Trip" in the dashboard's Your trips list, which seeds it through `POST /api/demo`.
 7. `npm run dev` → `http://localhost:3000`.
 
-**Testing from a phone on the same Wi-Fi:** use your machine's LAN address, e.g. `http://10.60.31.158:3000/?name=Phone`, not `localhost` (on a phone, localhost means the phone itself). `next.config.ts` lists `allowedDevOrigins` for private LAN ranges so Next.js dev will hydrate from another device; add your IP there if it differs. The `?name=` parameter skips the first-load name prompt on that device.
-8. `npm test` runs unit tests; `npm run build` type-checks and builds.
-9. Deploy to Vercel and add the same three environment variables in **Project Settings → Environment Variables**.
+**Testing from a phone on the same Wi-Fi:** use your machine's LAN address, e.g. `http://10.60.31.158:3000/?name=Phone`, not `localhost` (on a phone, localhost means the phone itself). `next.config.ts` lists `allowedDevOrigins` for private LAN ranges so Next.js dev will hydrate from another device; add your IP there if it differs. The `?name=` parameter skips the first-load name prompt on that device. 8. `npm test` runs unit tests; `npm run build` type-checks and builds. 9. Deploy to Vercel and add the same three environment variables in **Project Settings → Environment Variables**.
 
 `Tasks.txt` tracks completed work and the remaining manual deployment steps.
 
@@ -214,29 +214,29 @@ These work on the deployed site and are listed for scoring:
 
 ## 10. Lighthouse (production build, mobile emulation)
 
-| Page | Performance | Accessibility | Best practices | SEO | FCP | LCP | TBT | CLS |
-|---|---|---|---|---|---|---|---|---|
-| `/` | 99 | 100 | 100 | 100 | 0.8s | 0.8s | 90ms | 0 |
-| `/signup` | 98 | 100 | 100 | 100 | 0.8s | 0.8s | 160ms | 0 |
-| `/login` | 98 | 100 | 100 | 100 | 0.8s | 0.8s | 160ms | 0 |
-| `/profile` | 96 | 100 | 100 | 63 | 0.8s | 0.8s | 200ms | 0.065 |
-| `/trips/DEMO01` | 97 | 100 | 100 | 63 | 0.8s | 0.8s | 190ms | 0 |
+| Page            | Performance | Accessibility | Best practices | SEO | FCP  | LCP  | TBT   | CLS   |
+| --------------- | ----------- | ------------- | -------------- | --- | ---- | ---- | ----- | ----- |
+| `/`             | 99          | 100           | 100            | 100 | 0.8s | 0.8s | 90ms  | 0     |
+| `/signup`       | 98          | 100           | 100            | 100 | 0.8s | 0.8s | 160ms | 0     |
+| `/login`        | 98          | 100           | 100            | 100 | 0.8s | 0.8s | 160ms | 0     |
+| `/profile`      | 96          | 100           | 100            | 63  | 0.8s | 0.8s | 200ms | 0.065 |
+| `/trips/DEMO01` | 97          | 100           | 100            | 63  | 0.8s | 0.8s | 190ms | 0     |
 
 All pages pass Google's Core Web Vitals "good" thresholds for LCP (≤2.5s) and CLS (≤0.1). The SEO score of 63 on `/profile` and trip pages is intentional: they are authenticated pages with `robots: noindex`, so they should not be indexed. Measured against `npm start` on localhost with mobile emulation; the dev server scores lower.
 
 ### Live verification
 
-| Section 5 scenario | Evidence |
-|---|---|
-| Person joins mid-trip | `tests/logic.test.ts` + live join API smoke; join timestamp recorded |
-| Person leaves early | Unit tests + dashboard removal marks `left_date`; excluded from restore |
-| Partial split | Unit tests cover selected participants only |
-| Same payer in split | Unit test confirms own share nets to zero |
-| Uneven division | Unit test confirms shares sum exactly to total |
-| Circular debts | Unit test confirms direct simplified payments |
-| Concurrent edits | Server row-level updates + SWR polling; no whole-document writes |
-| Stop inserted mid-route | Stop CRUD renumbers positions in one request |
-| Mode changed between stops | `mode_to_next` saved on the from-stop |
+| Section 5 scenario         | Evidence                                                                |
+| -------------------------- | ----------------------------------------------------------------------- |
+| Person joins mid-trip      | `tests/logic.test.ts` + live join API smoke; join timestamp recorded    |
+| Person leaves early        | Unit tests + dashboard removal marks `left_date`; excluded from restore |
+| Partial split              | Unit tests cover selected participants only                             |
+| Same payer in split        | Unit test confirms own share nets to zero                               |
+| Uneven division            | Unit test confirms shares sum exactly to total                          |
+| Circular debts             | Unit test confirms direct simplified payments                           |
+| Concurrent edits           | Server row-level updates + SWR polling; no whole-document writes        |
+| Stop inserted mid-route    | Stop CRUD renumbers positions in one request                            |
+| Mode changed between stops | `mode_to_next` saved on the from-stop                                   |
 
 Live checks on `https://tripsplit-ayush.vercel.app`: signup → create trip → snapshot succeeded; anon DB read returns 401; service-role read returns 200; CSP nonce matches script nonce; no console errors.
 
@@ -246,26 +246,26 @@ All captures are phone-sized (390×844) and were generated with `npm run screens
 
 ### Authentication
 
-| Sign up | Log in |
-|---|---|
+| Sign up                                                                                        | Log in                                                                                      |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | [![Sign up](public/screenshots/01-signup-mobile.png)](public/screenshots/01-signup-mobile.png) | [![Log in](public/screenshots/02-login-mobile.png)](public/screenshots/02-login-mobile.png) |
 
 ### Dashboard
 
-| Light theme | Dark theme |
-|---|---|
+| Light theme                                                                                                  | Dark theme                                                                                                |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | [![Dashboard light](public/screenshots/03-dashboard-mobile.png)](public/screenshots/03-dashboard-mobile.png) | [![Dashboard dark](public/screenshots/03b-dashboard-dark.png)](public/screenshots/03b-dashboard-dark.png) |
 
 ### Trip details
 
-| Route | Expenses | Settlement |
-|---|---|---|
+| Route                                                                                      | Expenses                                                                                            | Settlement                                                                                        |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | [![Route](public/screenshots/04-route-mobile.png)](public/screenshots/04-route-mobile.png) | [![Expenses](public/screenshots/05-expenses-mobile.png)](public/screenshots/05-expenses-mobile.png) | [![Settlement](public/screenshots/06-settle-mobile.png)](public/screenshots/06-settle-mobile.png) |
 
 ### Account
 
-| Profile |
-|---|
+| Profile                                                                                          |
+| ------------------------------------------------------------------------------------------------ |
 | [![Profile](public/screenshots/07-profile-mobile.png)](public/screenshots/07-profile-mobile.png) |
 
 Regenerate with `SMOKE_BASE_URL=http://localhost:3000 npm run screenshots`; the script creates a throwaway account and deletes it afterwards.

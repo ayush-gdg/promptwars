@@ -34,8 +34,14 @@ export async function PATCH(request: Request, context: Params) {
       await logActivity(id, admin.id, 'trip_reopened', {});
     }
 
-    if (Object.keys(patch).length === 0) throw new ApiError('Nothing to update', 400);
-    const { data, error } = await db().from('trips').update(patch).eq('id', id).select().single();
+    if (Object.keys(patch).length === 0)
+      throw new ApiError('Nothing to update', 400);
+    const { data, error } = await db()
+      .from('trips')
+      .update(patch)
+      .eq('id', id)
+      .select()
+      .single();
     if (error) throw new Error(error.message);
     return ok(data);
   });

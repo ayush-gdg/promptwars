@@ -25,10 +25,14 @@ export function MembersPanel({
   const update = async (member: Member, patch: Record<string, unknown>) => {
     setBusy(member.id);
     try {
-      await api(`/api/trips/${trip.id}/members/${member.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify(patch),
-      }, trip.id);
+      await api(
+        `/api/trips/${trip.id}/members/${member.id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify(patch),
+        },
+        trip.id,
+      );
       toast('Member updated');
       refresh();
     } catch (error) {
@@ -38,7 +42,10 @@ export function MembersPanel({
     }
   };
 
-  const link = typeof window === 'undefined' ? '' : `${window.location.origin}/join/${trip.join_code}`;
+  const link =
+    typeof window === 'undefined'
+      ? ''
+      : `${window.location.origin}/join/${trip.join_code}`;
 
   return (
     <section className="rule-top pt-5 pb-6">
@@ -47,8 +54,13 @@ export function MembersPanel({
         <span className="stamp ml-auto">{members.length} PEOPLE</span>
       </div>
 
-      <div className="flex gap-2 items-center mb-5">
-        <input readOnly value={link} className="field num !text-xs min-w-0" aria-label="Invite link" />
+      <div className="mb-5 flex items-center gap-2">
+        <input
+          readOnly
+          value={link}
+          className="field num min-w-0 !text-xs"
+          aria-label="Invite link"
+        />
         <Button
           variant="outline"
           size="small"
@@ -61,20 +73,32 @@ export function MembersPanel({
         </Button>
       </div>
 
-      <ul className="list-none m-0 p-0 divide-y" style={{ borderColor: 'var(--rule)' }}>
+      <ul
+        className="m-0 list-none divide-y p-0"
+        style={{ borderColor: 'var(--rule)' }}
+      >
         {members.map((member) => (
           <li key={member.id} className="members-row py-3">
             <Avatar name={member.name} colour={member.colour} size={34} />
             <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-              <div className="font-semibold text-sm">
-                {member.name} {member.id === currentMemberId && <span className="stamp">(you)</span>}
+              <div className="text-sm font-semibold">
+                {member.name}{' '}
+                {member.id === currentMemberId && (
+                  <span className="stamp">(you)</span>
+                )}
               </div>
               <div className="stamp mt-1">
                 joined {formatDate(member.join_date)}
-                {member.left_date ? ` · left ${formatDate(member.left_date)}` : ''}
+                {member.left_date
+                  ? ` · left ${formatDate(member.left_date)}`
+                  : ''}
               </div>
             </div>
-            <span className={`tag ${member.role === 'admin' ? 'tag-active' : ''}`}>{member.role}</span>
+            <span
+              className={`tag ${member.role === 'admin' ? 'tag-active' : ''}`}
+            >
+              {member.role}
+            </span>
             {isAdmin && (
               <div className="members-actions flex gap-1">
                 {member.role !== 'admin' && (

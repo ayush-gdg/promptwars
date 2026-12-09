@@ -39,7 +39,9 @@ function JoinInner() {
         setAccount(me.account);
         setLastName(me.account.name);
         restoreMemberships(me.memberships);
-        const existing = me.memberships.find((membership) => membership.code === code);
+        const existing = me.memberships.find(
+          (membership) => membership.code === code,
+        );
         if (existing) {
           // Re-joining with the code also brings a removed trip back onto the
           // dashboard (saveTrip clears the hidden flag).
@@ -74,7 +76,11 @@ function JoinInner() {
       setToken(lookup.id, result.token);
       setMemberId(lookup.id, result.member.id);
       setLastName(finalName);
-      const snapshot = await api<TripSnapshot>(`/api/trips/${lookup.id}`, {}, lookup.id);
+      const snapshot = await api<TripSnapshot>(
+        `/api/trips/${lookup.id}`,
+        {},
+        lookup.id,
+      );
       saveTrip({
         id: lookup.id,
         code,
@@ -91,7 +97,7 @@ function JoinInner() {
 
   if (!ready) {
     return (
-      <main className="max-w-xl mx-auto px-5 py-12 sm:py-16 space-y-4">
+      <main className="mx-auto max-w-xl space-y-4 px-5 py-12 sm:py-16">
         <div className="skeleton" style={{ height: 32, width: '30%' }} />
         <div className="skeleton" style={{ height: 180 }} />
       </main>
@@ -99,14 +105,17 @@ function JoinInner() {
   }
 
   return (
-    <main className="max-w-xl mx-auto px-5 py-12 sm:py-16">
+    <main className="mx-auto max-w-xl px-5 py-12 sm:py-16">
       <Link href="/" className="tag mb-8 inline-flex">
         <ArrowLeft size={14} /> Dashboard
       </Link>
       <div className="stamp">INVITATION · {code}</div>
-      <h1 className="display text-5xl sm:text-6xl leading-[1.08] mt-4 mb-3">Join the trip</h1>
+      <h1 className="display mt-4 mb-3 text-5xl leading-[1.08] sm:text-6xl">
+        Join the trip
+      </h1>
       <p className="text-muted mb-8 text-pretty">
-        Confirm the name you&apos;ll use in this trip. Your join date is recorded automatically.
+        Confirm the name you&apos;ll use in this trip. Your join date is
+        recorded automatically.
       </p>
 
       <div className="m3-card mb-6 !min-h-0">
@@ -114,7 +123,7 @@ function JoinInner() {
         <h2 className="m3-title-large mt-3 mb-1">
           {confirmedName ? `Joining as ${confirmedName}` : 'Who is joining?'}
         </h2>
-        <p className="text-sm text-muted mb-5">
+        <p className="text-muted mb-5 text-sm">
           {confirmedName
             ? 'You can change it before joining.'
             : 'Enter a name to join the shared itinerary and expenses.'}
@@ -131,12 +140,18 @@ function JoinInner() {
         <Button onClick={join} disabled={busy}>
           {busy ? 'Joining…' : 'Confirm and join'}
         </Button>
-        <Link href="/" className="btn btn-outline">Cancel</Link>
+        <Link href="/" className="btn btn-outline">
+          Cancel
+        </Link>
       </div>
     </main>
   );
 }
 
 export default function JoinPage() {
-  return <ToastProvider><JoinInner /></ToastProvider>;
+  return (
+    <ToastProvider>
+      <JoinInner />
+    </ToastProvider>
+  );
 }

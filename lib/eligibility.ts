@@ -3,7 +3,10 @@ import type { Expense, ExpenseSplit, Member } from './types';
 // Brief §4.3: late joiners and early leavers. Eligibility is computed at READ
 // time so a later admin override always recomputes correctly. Membership is
 // compared at DATE level, matching the join/leave dates stored per member.
-export function eligibleMemberIds(expense: Expense, members: Member[]): string[] {
+export function eligibleMemberIds(
+  expense: Expense,
+  members: Member[],
+): string[] {
   const rows: ExpenseSplit[] = expense.splits ?? [];
 
   const ids = rows
@@ -14,7 +17,8 @@ export function eligibleMemberIds(expense: Expense, members: Member[]): string[]
       if (!member) return false;
       if (row.override === 'include') return true;
       const joinedInTime = member.join_date <= expense.expense_date;
-      const notLeftYet = !member.left_date || member.left_date >= expense.expense_date;
+      const notLeftYet =
+        !member.left_date || member.left_date >= expense.expense_date;
       return joinedInTime && notLeftYet;
     })
     .map((row) => row.member_id);

@@ -19,7 +19,9 @@ export function verifyPassword(password: string, stored: string): boolean {
   if (!salt || !hash) return false;
   const candidate = scryptSync(password, salt, 64);
   const expected = Buffer.from(hash, 'hex');
-  return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+  return (
+    candidate.length === expected.length && timingSafeEqual(candidate, expected)
+  );
 }
 
 export function newSessionToken(): string {
@@ -39,21 +41,27 @@ export async function membershipsForUser(userId: string) {
   const { db } = await import('./supabase/server');
   const { data } = await db()
     .from('members')
-    .select('id, trip_id, left_date, trips(join_code, name, status), member_tokens(token)')
+    .select(
+      'id, trip_id, left_date, trips(join_code, name, status), member_tokens(token)',
+    )
     .eq('user_id', userId)
     .is('left_date', null);
 
   return (data ?? []).flatMap((row) => {
     const trip = Array.isArray(row.trips) ? row.trips[0] : row.trips;
-    const tokenRow = Array.isArray(row.member_tokens) ? row.member_tokens[0] : row.member_tokens;
+    const tokenRow = Array.isArray(row.member_tokens)
+      ? row.member_tokens[0]
+      : row.member_tokens;
     if (!trip || !tokenRow?.token) return [];
-    return [{
-      tripId: row.trip_id as string,
-      code: trip.join_code as string,
-      name: trip.name as string,
-      status: trip.status as string,
-      memberId: row.id as string,
-      token: tokenRow.token as string,
-    }];
+    return [
+      {
+        tripId: row.trip_id as string,
+        code: trip.join_code as string,
+        name: trip.name as string,
+        status: trip.status as string,
+        memberId: row.id as string,
+        token: tokenRow.token as string,
+      },
+    ];
   });
 }

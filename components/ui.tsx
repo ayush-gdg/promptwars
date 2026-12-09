@@ -24,7 +24,12 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: 'normal' | 'small';
 };
 
-export function Button({ variant = 'solid', size = 'normal', className = '', ...props }: ButtonProps) {
+export function Button({
+  variant = 'solid',
+  size = 'normal',
+  className = '',
+  ...props
+}: ButtonProps) {
   const classes = [
     'btn',
     variant === 'outline' ? 'btn-outline' : '',
@@ -37,22 +42,43 @@ export function Button({ variant = 'solid', size = 'normal', className = '', ...
   return <button className={classes} {...props} />;
 }
 
-type FieldBase = { label?: string; error?: string; hint?: string; icon?: ReactNode };
+type FieldBase = {
+  label?: string;
+  error?: string;
+  hint?: string;
+  icon?: ReactNode;
+};
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & FieldBase;
 
 const hasValue = (value: unknown) =>
   value !== undefined && value !== null && String(value).length > 0;
 
-export function Field({ label, error, hint, icon, className = '', ...props }: FieldProps) {
+export function Field({
+  label,
+  error,
+  hint,
+  icon,
+  className = '',
+  ...props
+}: FieldProps) {
   // Date/time inputs always render native text (e.g. mm/dd/yyyy), so the
   // floating label must stay out of the way even before a value is chosen.
-  const isTemporal = ['date', 'datetime-local', 'time'].includes(String(props.type));
-  const filled = hasValue(props.value) || hasValue(props.defaultValue) || isTemporal;
-  const leadingIcon = icon ?? (isTemporal ? <CalendarDays size={18} strokeWidth={1.75} /> : null);
+  const isTemporal = ['date', 'datetime-local', 'time'].includes(
+    String(props.type),
+  );
+  const filled =
+    hasValue(props.value) || hasValue(props.defaultValue) || isTemporal;
+  const leadingIcon =
+    icon ?? (isTemporal ? <CalendarDays size={18} strokeWidth={1.75} /> : null);
   return (
     <div className="block">
-      <div className="m3-field" data-filled={filled} data-icon={Boolean(leadingIcon)} data-label={Boolean(label)}>
+      <div
+        className="m3-field"
+        data-filled={filled}
+        data-icon={Boolean(leadingIcon)}
+        data-label={Boolean(label)}
+      >
         {leadingIcon}
         {label && <span className="field-label-float">{label}</span>}
         <input
@@ -79,30 +105,45 @@ export function SelectField({
   onChange,
   disabled,
   value,
-}: SelectHTMLAttributes<HTMLSelectElement> & FieldBase & { children: ReactNode; compact?: boolean }) {
+}: SelectHTMLAttributes<HTMLSelectElement> &
+  FieldBase & { children: ReactNode; compact?: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
 
   // Options arrive as <option> children so existing callers keep their shape.
   const items = useMemo(() => {
-    const list: Array<{ value: string; label: ReactNode; disabled: boolean }> = [];
+    const list: Array<{ value: string; label: ReactNode; disabled: boolean }> =
+      [];
     Children.forEach(children, (child) => {
       if (!isValidElement(child)) return;
-      const option = child.props as { value?: string | number; children?: ReactNode; disabled?: boolean };
-      list.push({ value: String(option.value ?? ''), label: option.children, disabled: Boolean(option.disabled) });
+      const option = child.props as {
+        value?: string | number;
+        children?: ReactNode;
+        disabled?: boolean;
+      };
+      list.push({
+        value: String(option.value ?? ''),
+        label: option.children,
+        disabled: Boolean(option.disabled),
+      });
     });
     return list;
   }, [children]);
 
-  const selectedIndex = Math.max(0, items.findIndex((item) => item.value === String(value ?? '')));
+  const selectedIndex = Math.max(
+    0,
+    items.findIndex((item) => item.value === String(value ?? '')),
+  );
   const [highlight, setHighlight] = useState(selectedIndex);
   const selected = items[selectedIndex];
 
   useEffect(() => {
     if (!open) return;
     setHighlight(selectedIndex);
-    listRef.current?.querySelector<HTMLElement>(`[data-index="${selectedIndex}"]`)?.scrollIntoView({ block: 'nearest' });
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-index="${selectedIndex}"]`)
+      ?.scrollIntoView({ block: 'nearest' });
     const onPointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -121,7 +162,9 @@ export function SelectField({
     const item = items[index];
     if (!item || item.disabled) return;
     // Callers expect a change event, exactly like the native select did.
-    onChange?.({ target: { value: item.value } } as unknown as React.ChangeEvent<HTMLSelectElement>);
+    onChange?.({
+      target: { value: item.value },
+    } as unknown as React.ChangeEvent<HTMLSelectElement>);
     setOpen(false);
   };
 
@@ -166,7 +209,9 @@ export function SelectField({
           onClick={() => setOpen((current) => !current)}
         >
           {icon}
-          {label && !compact && <span className="field-label-float">{label}</span>}
+          {label && !compact && (
+            <span className="field-label-float">{label}</span>
+          )}
           <span className="country-value">{selected?.label ?? ''}</span>
           <ChevronDown
             size={compact ? 16 : 20}
@@ -176,7 +221,12 @@ export function SelectField({
         </button>
 
         {open && (
-          <div className="m3-menu" role="listbox" aria-label={label} ref={listRef}>
+          <div
+            className="m3-menu"
+            role="listbox"
+            aria-label={label}
+            ref={listRef}
+          >
             {items.map((item, index) => (
               <button
                 key={`${item.value}-${index}`}
@@ -190,7 +240,9 @@ export function SelectField({
                 onClick={() => commit(index)}
               >
                 <span className="flex-1 text-left">{item.label}</span>
-                {item.value === String(value ?? '') && <Check size={18} strokeWidth={2} />}
+                {item.value === String(value ?? '') && (
+                  <Check size={18} strokeWidth={2} />
+                )}
               </button>
             ))}
           </div>
@@ -213,7 +265,12 @@ export function TextArea({
   const filled = hasValue(props.value) || hasValue(props.defaultValue);
   return (
     <div className="block">
-      <div className="m3-field" data-filled={filled} data-icon={Boolean(icon)} data-label={Boolean(label)}>
+      <div
+        className="m3-field"
+        data-filled={filled}
+        data-icon={Boolean(icon)}
+        data-label={Boolean(label)}
+      >
         {icon}
         {label && <span className="field-label-float">{label}</span>}
         <textarea
@@ -235,7 +292,11 @@ export function Tag({
   className = '',
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean; signal?: boolean; children: ReactNode }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  active?: boolean;
+  signal?: boolean;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -247,7 +308,15 @@ export function Tag({
   );
 }
 
-export function Avatar({ name, colour, size = 28 }: { name: string; colour: string; size?: number }) {
+export function Avatar({
+  name,
+  colour,
+  size = 28,
+}: {
+  name: string;
+  colour: string;
+  size?: number;
+}) {
   const initials = name
     .trim()
     .split(/\s+/)
@@ -258,7 +327,12 @@ export function Avatar({ name, colour, size = 28 }: { name: string; colour: stri
     <span
       className="avatar"
       title={name}
-      style={{ background: colour, width: size, height: size, fontSize: size <= 28 ? 10 : 12 }}
+      style={{
+        background: colour,
+        width: size,
+        height: size,
+        fontSize: size <= 28 ? 10 : 12,
+      }}
     >
       {initials}
     </span>
@@ -295,11 +369,20 @@ export function Sheet({
   return createPortal(
     <>
       <div className="sheet-backdrop" onClick={onClose} aria-hidden="true" />
-      <div className={`sheet ${className}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div
+        className={`sheet ${className}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
         <div className="section-head">
           <h2>{title}</h2>
           {closeButton && (
-            <button className="btn btn-outline btn-icon" onClick={onClose} aria-label="Close">
+            <button
+              className="btn btn-outline btn-icon"
+              onClick={onClose}
+              aria-label="Close"
+            >
               <X size={16} />
             </button>
           )}
@@ -311,7 +394,13 @@ export function Sheet({
   );
 }
 
-export function Skeleton({ height = 16, width = '100%' }: { height?: number; width?: string | number }) {
+export function Skeleton({
+  height = 16,
+  width = '100%',
+}: {
+  height?: number;
+  width?: string | number;
+}) {
   return <div className="skeleton" style={{ height, width }} />;
 }
 
@@ -336,21 +425,31 @@ export function EmptyState({
 }
 
 type ToastItem = { id: number; message: string; kind: 'ok' | 'error' };
-const ToastContext = createContext<(message: string, kind?: 'ok' | 'error') => void>(() => {});
+const ToastContext = createContext<
+  (message: string, kind?: 'ok' | 'error') => void
+>(() => {});
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const push = useCallback((message: string, kind: 'ok' | 'error' = 'ok') => {
     const id = Date.now() + Math.random();
     setItems((current) => [...current, { id, message, kind }]);
-    setTimeout(() => setItems((current) => current.filter((item) => item.id !== id)), 3200);
+    setTimeout(
+      () => setItems((current) => current.filter((item) => item.id !== id)),
+      3200,
+    );
   }, []);
   const value = useMemo(() => push, [push]);
   return (
     <ToastContext.Provider value={value}>
       {children}
       {items.map((item) => (
-        <div className="toast" data-kind={item.kind} role="status" key={item.id}>
+        <div
+          className="toast"
+          data-kind={item.kind}
+          role="status"
+          key={item.id}
+        >
           {item.message}
         </div>
       ))}
@@ -385,10 +484,16 @@ export function ConfirmDialog({
         <div className="section-head">
           <h2>{title}</h2>
         </div>
-        <p className="text-sm" style={{ marginBottom: 24 }}>{message}</p>
-        <div className="flex gap-2 justify-end">
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
-          <Button variant="signal" onClick={onConfirm}>{confirmLabel}</Button>
+        <p className="text-sm" style={{ marginBottom: 24 }}>
+          {message}
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant="signal" onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
         </div>
       </div>
     </>,

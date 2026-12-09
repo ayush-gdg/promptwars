@@ -11,6 +11,9 @@ export async function GET(request: Request, context: Params) {
     await requireMember(request, id);
     const snapshot = await loadSnapshot(id);
     const analysis = buildAnalysis(snapshot.expenses, snapshot.members);
-    return ok({ ...analysis, paidVsConsumed: paidVsConsumed(snapshot.expenses, snapshot.members) });
+    return ok({
+      ...analysis,
+      paidVsConsumed: paidVsConsumed(snapshot.expenses, snapshot.members),
+    });
   });
 }

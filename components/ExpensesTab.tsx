@@ -15,12 +15,41 @@ import {
 } from 'lucide-react';
 import { expenseShares } from '@/lib/analysis';
 import { api } from '@/lib/client';
-import { formatDate, formatMoney, majorToMinor, minorToInput } from '@/lib/format';
-import type { Category, Expense, Member, Override, SplitType, Trip } from '@/lib/types';
-import { Avatar, Button, ConfirmDialog, EmptyState, Field, SelectField, Sheet, Tag, useToast } from './ui';
+import {
+  formatDate,
+  formatMoney,
+  majorToMinor,
+  minorToInput,
+} from '@/lib/format';
+import type {
+  Category,
+  Expense,
+  Member,
+  Override,
+  SplitType,
+  Trip,
+} from '@/lib/types';
+import {
+  Avatar,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Field,
+  SelectField,
+  Sheet,
+  Tag,
+  useToast,
+} from './ui';
 import { DateField } from './DateField';
 
-const CATEGORIES: Category[] = ['stay', 'food', 'transport', 'activities', 'shopping', 'other'];
+const CATEGORIES: Category[] = [
+  'stay',
+  'food',
+  'transport',
+  'activities',
+  'shopping',
+  'other',
+];
 const CATEGORY_ICONS = {
   stay: BedDouble,
   food: UtensilsCrossed,
@@ -30,7 +59,11 @@ const CATEGORY_ICONS = {
   other: Shapes,
 };
 
-type Participant = { selected: boolean; exact: string; override: 'auto' | 'include' | 'exclude' };
+type Participant = {
+  selected: boolean;
+  exact: string;
+  override: 'auto' | 'include' | 'exclude';
+};
 
 export function ExpensesTab({
   trip,
@@ -60,7 +93,9 @@ export function ExpensesTab({
   const [paidBy, setPaidBy] = useState('');
   const [splitType, setSplitType] = useState<SplitType>('equal');
   const [isFixed, setIsFixed] = useState(false);
-  const [participants, setParticipants] = useState<Record<string, Participant>>({});
+  const [participants, setParticipants] = useState<Record<string, Participant>>(
+    {},
+  );
 
   const grouped = useMemo(() => {
     const map = new Map<string, Expense[]>();
@@ -82,7 +117,12 @@ export function ExpensesTab({
     setSplitType('equal');
     setIsFixed(false);
     setParticipants(
-      Object.fromEntries(members.map((m) => [m.id, { selected: true, exact: '', override: 'auto' as const }])),
+      Object.fromEntries(
+        members.map((m) => [
+          m.id,
+          { selected: true, exact: '', override: 'auto' as const },
+        ]),
+      ),
     );
     setSheetOpen(true);
   };
@@ -104,7 +144,10 @@ export function ExpensesTab({
             m.id,
             {
               selected: Boolean(row) || m.id === expense.paid_by,
-              exact: row?.exact_minor != null ? minorToInput(row.exact_minor, trip.minor_digits) : '',
+              exact:
+                row?.exact_minor != null
+                  ? minorToInput(row.exact_minor, trip.minor_digits)
+                  : '',
               override: row?.override ?? ('auto' as const),
             },
           ];
@@ -125,8 +168,10 @@ export function ExpensesTab({
     const amountMinor = majorToMinor(amount, trip.minor_digits);
     const chosen = members.filter((m) => participants[m.id]?.selected);
     if (!title.trim()) return toast('Enter a title', 'error');
-    if (amountMinor === null || amountMinor <= 0) return toast('Enter a valid amount', 'error');
-    if (chosen.length === 0) return toast('Select at least one person to split with', 'error');
+    if (amountMinor === null || amountMinor <= 0)
+      return toast('Enter a valid amount', 'error');
+    if (chosen.length === 0)
+      return toast('Select at least one person to split with', 'error');
     if (!chosen.some((m) => m.id === paidBy)) {
       return toast('The payer must be included in the split', 'error');
     }
@@ -135,8 +180,14 @@ export function ExpensesTab({
     try {
       const selected = chosen.map((m) => ({
         memberId: m.id,
-        exactMinor: splitType === 'exact' ? (majorToMinor(participants[m.id].exact, trip.minor_digits) ?? 0) : null,
-        override: participants[m.id].override === 'auto' ? null : participants[m.id].override,
+        exactMinor:
+          splitType === 'exact'
+            ? (majorToMinor(participants[m.id].exact, trip.minor_digits) ?? 0)
+            : null,
+        override:
+          participants[m.id].override === 'auto'
+            ? null
+            : participants[m.id].override,
       }));
       if (editing) {
         await api(
@@ -151,9 +202,17 @@ export function ExpensesTab({
               paidBy,
               splitType,
               isFixed,
-              splits: selected.map((p) => ({ memberId: p.memberId, exactMinor: p.exactMinor })),
+              splits: selected.map((p) => ({
+                memberId: p.memberId,
+                exactMinor: p.exactMinor,
+              })),
               overrides: isAdmin
-                ? selected.filter((p) => p.override !== 'auto').map((p) => ({ memberId: p.memberId, override: p.override }))
+                ? selected
+                    .filter((p) => p.override !== 'auto')
+                    .map((p) => ({
+                      memberId: p.memberId,
+                      override: p.override,
+                    }))
                 : [],
             }),
           },
@@ -192,7 +251,11 @@ export function ExpensesTab({
   const remove = async () => {
     if (!editing) return;
     try {
-      await api(`/api/trips/${trip.id}/expenses/${editing.id}`, { method: 'DELETE' }, trip.id);
+      await api(
+        `/api/trips/${trip.id}/expenses/${editing.id}`,
+        { method: 'DELETE' },
+        trip.id,
+      );
       toast('Expense deleted');
       setSheetOpen(false);
       refresh();
@@ -206,48 +269,70 @@ export function ExpensesTab({
       <div className="section-head">
         <h2>Expenses</h2>
         <span className="stamp">{expenses.length} ENTRIES</span>
-        <Button size="small" onClick={openAdd}><Plus size={14} /> Add expense</Button>
+        <Button size="small" onClick={openAdd}>
+          <Plus size={14} /> Add expense
+        </Button>
       </div>
 
       {expenses.length === 0 ? (
-        <EmptyState title="No expenses yet" action={<Button onClick={openAdd}>Add the first expense</Button>}>
-          Record who paid and who shared. Balances update for everyone instantly.
+        <EmptyState
+          title="No expenses yet"
+          action={<Button onClick={openAdd}>Add the first expense</Button>}
+        >
+          Record who paid and who shared. Balances update for everyone
+          instantly.
         </EmptyState>
       ) : (
         <div className="space-y-8">
           {grouped.map(([day, list]) => (
             <div key={day}>
-              <div className="stamp rule-bottom pb-2 mb-1">{formatDate(day)}</div>
-              <ul className="list-none m-0 p-0">
+              <div className="stamp rule-bottom mb-1 pb-2">
+                {formatDate(day)}
+              </div>
+              <ul className="m-0 list-none p-0">
                 {list.map((expense) => {
                   const payer = members.find((m) => m.id === expense.paid_by);
                   const shares = expenseShares(expense, members);
                   return (
                     <li
                       key={expense.id}
-                      className="row-in flex items-start gap-3 py-3 rule-bottom cursor-pointer hover:bg-paper-2"
+                      className="row-in rule-bottom hover:bg-paper-2 flex cursor-pointer items-start gap-3 py-3"
                       onClick={() => openEdit(expense)}
                     >
-                      <Avatar name={payer?.name ?? '?'} colour={payer?.colour ?? '#6B665E'} size={32} />
+                      <Avatar
+                        name={payer?.name ?? '?'}
+                        colour={payer?.colour ?? '#6B665E'}
+                        size={32}
+                      />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-sm">{expense.title}</span>
+                          <span className="text-sm font-semibold">
+                            {expense.title}
+                          </span>
                           <span className="tag">
                             {(() => {
-                              const Icon = CATEGORY_ICONS[expense.category] ?? Shapes;
+                              const Icon =
+                                CATEGORY_ICONS[expense.category] ?? Shapes;
                               return <Icon size={12} strokeWidth={1.75} />;
                             })()}
                             {expense.category}
                           </span>
-                          {expense.is_fixed && <span className="tag tag-signal">fixed</span>}
+                          {expense.is_fixed && (
+                            <span className="tag tag-signal">fixed</span>
+                          )}
                         </div>
                         <div className="stamp mt-1">
-                          {payer?.name ?? '?'} paid · {Object.keys(shares).length} shared
+                          {payer?.name ?? '?'} paid ·{' '}
+                          {Object.keys(shares).length} shared
                           {expense.split_type === 'exact' ? ' · exact' : ''}
                         </div>
                       </div>
-                      <div className="num text-right text-sm font-semibold flex-none">
-                        {formatMoney(expense.amount_minor, trip.currency_code, trip.minor_digits)}
+                      <div className="num flex-none text-right text-sm font-semibold">
+                        {formatMoney(
+                          expense.amount_minor,
+                          trip.currency_code,
+                          trip.minor_digits,
+                        )}
                       </div>
                       <Pencil size={14} className="text-muted mt-1 flex-none" />
                     </li>
@@ -259,10 +344,20 @@ export function ExpensesTab({
         </div>
       )}
 
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={editing ? 'Edit expense' : 'New expense'} closeButton={false}>
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={editing ? 'Edit expense' : 'New expense'}
+        closeButton={false}
+      >
         <div className="space-y-4">
-          <Field label="What was it for?" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Dinner in Jaipur" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field
+            label="What was it for?"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Dinner in Jaipur"
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
               label={`Amount (${trip.currency_code})`}
               inputMode="decimal"
@@ -278,22 +373,46 @@ export function ExpensesTab({
               {CATEGORIES.map((c) => {
                 const Icon = CATEGORY_ICONS[c];
                 return (
-                  <Tag key={c} active={category === c} onClick={() => setCategory(c)}>
+                  <Tag
+                    key={c}
+                    active={category === c}
+                    onClick={() => setCategory(c)}
+                  >
                     <Icon size={14} strokeWidth={1.75} /> {c}
                   </Tag>
                 );
               })}
             </div>
           </div>
-          <SelectField label="Paid by" value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
-            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          <SelectField
+            label="Paid by"
+            value={paidBy}
+            onChange={(e) => setPaidBy(e.target.value)}
+          >
+            {members.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
           </SelectField>
           <div>
             <span className="field-label">Split type</span>
             <div className="flex flex-wrap gap-2">
-              <Tag active={splitType === 'equal'} onClick={() => setSplitType('equal')}>Equal</Tag>
-              <Tag active={splitType === 'exact'} onClick={() => setSplitType('exact')}>Exact amounts</Tag>
-              <Tag active={isFixed} onClick={() => setIsFixed(!isFixed)}><Receipt size={11} /> Fixed / upfront</Tag>
+              <Tag
+                active={splitType === 'equal'}
+                onClick={() => setSplitType('equal')}
+              >
+                Equal
+              </Tag>
+              <Tag
+                active={splitType === 'exact'}
+                onClick={() => setSplitType('exact')}
+              >
+                Exact amounts
+              </Tag>
+              <Tag active={isFixed} onClick={() => setIsFixed(!isFixed)}>
+                <Receipt size={11} /> Fixed / upfront
+              </Tag>
             </div>
           </div>
           <div>
@@ -303,14 +422,30 @@ export function ExpensesTab({
                 const participant = participants[member.id];
                 if (!participant) return null;
                 const joinedLate = member.join_date > date;
-                const leftEarly = Boolean(member.left_date && member.left_date < date);
+                const leftEarly = Boolean(
+                  member.left_date && member.left_date < date,
+                );
                 return (
-                  <div key={member.id} className="flex items-center gap-3 flex-wrap py-1">
-                    <Tag active={participant.selected} onClick={() => toggleParticipant(member.id)}>
-                      <Avatar name={member.name} colour={member.colour} size={18} /> {member.name}
+                  <div
+                    key={member.id}
+                    className="flex flex-wrap items-center gap-3 py-1"
+                  >
+                    <Tag
+                      active={participant.selected}
+                      onClick={() => toggleParticipant(member.id)}
+                    >
+                      <Avatar
+                        name={member.name}
+                        colour={member.colour}
+                        size={18}
+                      />{' '}
+                      {member.name}
                     </Tag>
                     {(joinedLate || leftEarly) && (
-                      <span className="stamp" style={{ color: 'var(--md-sys-color-error)' }}>
+                      <span
+                        className="stamp"
+                        style={{ color: 'var(--md-sys-color-error)' }}
+                      >
                         {joinedLate ? 'joined later' : 'left earlier'}
                       </span>
                     )}
@@ -323,7 +458,10 @@ export function ExpensesTab({
                         onChange={(e) =>
                           setParticipants((current) => ({
                             ...current,
-                            [member.id]: { ...current[member.id], exact: e.target.value },
+                            [member.id]: {
+                              ...current[member.id],
+                              exact: e.target.value,
+                            },
                           }))
                         }
                       />
@@ -337,7 +475,11 @@ export function ExpensesTab({
                           onChange={(e) =>
                             setParticipants((current) => ({
                               ...current,
-                              [member.id]: { ...current[member.id], override: e.target.value as 'auto' | 'include' | 'exclude' },
+                              [member.id]: {
+                                ...current[member.id],
+                                override: e.target.value as
+                                  'auto' | 'include' | 'exclude',
+                              },
                             }))
                           }
                         >
@@ -352,10 +494,22 @@ export function ExpensesTab({
               })}
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 justify-end pt-2">
-            {editing && <Button variant="outline" onClick={() => setConfirmDelete(true)} className="mr-auto"><Trash2 size={13} /> Delete</Button>}
-            <Button variant="outline" onClick={() => setSheetOpen(false)}>Cancel</Button>
-            <Button onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save expense'}</Button>
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            {editing && (
+              <Button
+                variant="outline"
+                onClick={() => setConfirmDelete(true)}
+                className="mr-auto"
+              >
+                <Trash2 size={13} /> Delete
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => setSheetOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={save} disabled={busy}>
+              {busy ? 'Saving…' : 'Save expense'}
+            </Button>
           </div>
         </div>
       </Sheet>
@@ -363,10 +517,17 @@ export function ExpensesTab({
       <ConfirmDialog
         open={confirmDelete}
         title="Delete expense?"
-        message={editing ? `Delete “${editing.title}”? The balances and settlement update for everyone.` : ''}
+        message={
+          editing
+            ? `Delete “${editing.title}”? The balances and settlement update for everyone.`
+            : ''
+        }
         confirmLabel="Delete expense"
         onCancel={() => setConfirmDelete(false)}
-        onConfirm={() => { setConfirmDelete(false); void remove(); }}
+        onConfirm={() => {
+          setConfirmDelete(false);
+          void remove();
+        }}
       />
     </section>
   );

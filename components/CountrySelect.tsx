@@ -19,7 +19,10 @@ export function CountrySelect({
   const [highlight, setHighlight] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const selectedIndex = Math.max(0, countries.findIndex((c) => c.code === value));
+  const selectedIndex = Math.max(
+    0,
+    countries.findIndex((c) => c.code === value),
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -33,7 +36,9 @@ export function CountrySelect({
   useEffect(() => {
     if (!open) return;
     setHighlight(selectedIndex);
-    listRef.current?.querySelector<HTMLElement>(`[data-index="${selectedIndex}"]`)?.scrollIntoView({ block: 'nearest' });
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-index="${selectedIndex}"]`)
+      ?.scrollIntoView({ block: 'nearest' });
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commit = (index: number) => {
@@ -58,12 +63,16 @@ export function CountrySelect({
       event.preventDefault();
       const next = Math.min(countries.length - 1, highlight + 1);
       setHighlight(next);
-      listRef.current?.querySelector<HTMLElement>(`[data-index="${next}"]`)?.scrollIntoView({ block: 'nearest' });
+      listRef.current
+        ?.querySelector<HTMLElement>(`[data-index="${next}"]`)
+        ?.scrollIntoView({ block: 'nearest' });
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       const next = Math.max(0, highlight - 1);
       setHighlight(next);
-      listRef.current?.querySelector<HTMLElement>(`[data-index="${next}"]`)?.scrollIntoView({ block: 'nearest' });
+      listRef.current
+        ?.querySelector<HTMLElement>(`[data-index="${next}"]`)
+        ?.scrollIntoView({ block: 'nearest' });
     } else if (event.key === 'Home') {
       event.preventDefault();
       setHighlight(0);
@@ -94,7 +103,9 @@ export function CountrySelect({
         <Globe2 size={18} strokeWidth={1.75} />
         <span className="field-label-float">Country</span>
         <span className="country-value">
-          {selected ? `${selected.name} — ${selected.currency}` : 'Choose a country'}
+          {selected
+            ? `${selected.name} — ${selected.currency}`
+            : 'Choose a country'}
         </span>
         <ChevronDown
           size={20}
@@ -104,7 +115,12 @@ export function CountrySelect({
       </button>
 
       {open && (
-        <div className="m3-menu" role="listbox" aria-label="Countries" ref={listRef}>
+        <div
+          className="m3-menu"
+          role="listbox"
+          aria-label="Countries"
+          ref={listRef}
+        >
           {countries.map((country, index) => (
             <button
               key={country.code}
@@ -118,7 +134,7 @@ export function CountrySelect({
             >
               <Globe2 size={18} strokeWidth={1.75} />
               <span className="flex-1 text-left">{country.name}</span>
-              <span className="num text-xs text-muted">{country.currency}</span>
+              <span className="num text-muted text-xs">{country.currency}</span>
               {country.code === value && <Check size={18} strokeWidth={2} />}
             </button>
           ))}

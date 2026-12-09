@@ -19,7 +19,8 @@ export function formatMoney(
   });
   const text = formatter.format(value);
   if (options.signed && safe > 0) return `+${text}`;
-  if (options.signed && safe < 0) return `-${formatter.format(Math.abs(value))}`;
+  if (options.signed && safe < 0)
+    return `-${formatter.format(Math.abs(value))}`;
   return text;
 }
 
@@ -30,7 +31,9 @@ export function majorToMinor(input: string, digits: number): number | null {
   if (!/^\d+(\.\d*)?$/.test(cleaned)) return null;
   const [whole, fraction = ''] = cleaned.split('.');
   const padded = (fraction + '0'.repeat(digits + 1)).slice(0, digits + 1);
-  const base = BigInt(whole) * 10n ** BigInt(digits) + BigInt(padded.slice(0, digits) || '0');
+  const base =
+    BigInt(whole) * 10n ** BigInt(digits) +
+    BigInt(padded.slice(0, digits) || '0');
   const rounded = base + (Number(padded[digits]) >= 5 ? 1n : 0n);
   const result = Number(rounded);
   return Number.isSafeInteger(result) ? result : null;

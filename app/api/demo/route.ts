@@ -18,7 +18,9 @@ export async function POST(request: Request) {
           .from('members')
           .select('id, name')
           .eq('trip_id', existing.id);
-        const byName = new Map((members ?? []).map((member) => [member.name, member.id]));
+        const byName = new Map(
+          (members ?? []).map((member) => [member.name, member.id]),
+        );
         const rows = Object.entries(DEMO_TOKENS)
           .map(([name, token]) => ({ member_id: byName.get(name), token }))
           .filter((row) => Boolean(row.member_id));
@@ -36,6 +38,11 @@ export async function POST(request: Request) {
     }
 
     const { trip, tokens } = await seedDemo();
-    return ok({ joinCode: trip.join_code, tripId: trip.id, tokens, seeded: true });
+    return ok({
+      joinCode: trip.join_code,
+      tripId: trip.id,
+      tokens,
+      seeded: true,
+    });
   });
 }

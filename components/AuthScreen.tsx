@@ -61,7 +61,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       api<{ valid: boolean; available: boolean }>(
         `/api/accounts/check?username=${encodeURIComponent(value)}`,
       )
-        .then((result) => setAvailability(result.available ? 'available' : 'taken'))
+        .then((result) =>
+          setAvailability(result.available ? 'available' : 'taken'),
+        )
         .catch(() => setAvailability('idle'));
     }, 400);
     return () => clearTimeout(timer);
@@ -72,8 +74,10 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     setError('');
     if (isSignup) {
       if (name.trim().length < 2) return setError('Enter your name');
-      if (availability !== 'available') return setError('Choose an available username');
-      if (password.length < 6) return setError('Password must be at least 6 characters');
+      if (availability !== 'available')
+        return setError('Choose an available username');
+      if (password.length < 6)
+        return setError('Password must be at least 6 characters');
     } else if (!username.trim() || !password) {
       return setError('Enter your username and password');
     }
@@ -101,13 +105,18 @@ export function AuthScreen({ mode }: { mode: Mode }) {
     setError('');
     setBusy(true);
     try {
-      const result = await api<{ tripId: string; joinCode: string; tokens: Record<string, string> }>(
-        '/api/demo',
-        { method: 'POST' },
-      );
+      const result = await api<{
+        tripId: string;
+        joinCode: string;
+        tokens: Record<string, string>;
+      }>('/api/demo', { method: 'POST' });
       saveDemoCache(result.tripId, result.joinCode);
       setToken(result.tripId, result.tokens.Aman);
-      const snapshot = await api<TripSnapshot>(`/api/trips/${result.tripId}`, {}, result.tripId);
+      const snapshot = await api<TripSnapshot>(
+        `/api/trips/${result.tripId}`,
+        {},
+        result.tripId,
+      );
       const admin = snapshot.members.find((member) => member.name === 'Aman');
       if (admin) setMemberId(result.tripId, admin.id);
       router.push(`/trips/${result.joinCode}`);
@@ -120,7 +129,8 @@ export function AuthScreen({ mode }: { mode: Mode }) {
 
   const usernameHint = (() => {
     if (!isSignup || availability === 'idle') return null;
-    if (availability === 'invalid') return '3–20 letters, numbers or underscores';
+    if (availability === 'invalid')
+      return '3–20 letters, numbers or underscores';
     if (availability === 'checking') return 'Checking availability…';
     if (availability === 'taken') return 'That username is already taken';
     return 'Username is available';
@@ -132,12 +142,18 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       <div className="gate-card">
         <div className="auth-head">
           <span className="gate-mark" aria-hidden="true">
-            <DotMatrixText text="TripSplit" size={17} className="gate-wordmark" />
+            <DotMatrixText
+              text="TripSplit"
+              size={17}
+              className="gate-wordmark"
+            />
           </span>
           <span className="stamp">{isSignup ? 'SIGN UP' : 'LOG IN'}</span>
         </div>
 
-        <h1 className="auth-title">{isSignup ? 'Create your account' : 'Welcome back'}</h1>
+        <h1 className="auth-title">
+          {isSignup ? 'Create your account' : 'Welcome back'}
+        </h1>
         <p className="auth-sub">
           {isSignup
             ? 'Pick a unique username and a password. Your name, trips and expenses are saved to this account.'
@@ -162,7 +178,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
             <input
               className="gate-input"
               value={username}
-              onChange={(event) => setUsername(event.target.value.toLowerCase())}
+              onChange={(event) =>
+                setUsername(event.target.value.toLowerCase())
+              }
               placeholder="Username"
               aria-label="Username"
               autoComplete="username"
@@ -194,11 +212,19 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               aria-label={showPassword ? 'Hide password' : 'Show password'}
               title={showPassword ? 'Hide password' : 'Show password'}
             >
-              {showPassword ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+              {showPassword ? (
+                <EyeOff size={18} strokeWidth={1.75} />
+              ) : (
+                <Eye size={18} strokeWidth={1.75} />
+              )}
             </button>
           </div>
 
-          {error && <div className="auth-error" role="alert">{error}</div>}
+          {error && (
+            <div className="auth-error" role="alert">
+              {error}
+            </div>
+          )}
 
           <div className="gate-cta auth-submit">
             <button className="gate-cta-inner" type="submit" disabled={busy}>
@@ -209,7 +235,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         </form>
 
         <div className="gate-divider-row">
-          <span>{isSignup ? 'Already have an account' : 'New to TripSplit?'}</span>
+          <span>
+            {isSignup ? 'Already have an account' : 'New to TripSplit?'}
+          </span>
           <Link href={isSignup ? '/login' : '/signup'}>
             {isSignup ? 'Log in' : 'Sign up'}
           </Link>

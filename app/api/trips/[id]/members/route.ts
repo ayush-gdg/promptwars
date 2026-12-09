@@ -15,7 +15,11 @@ export async function GET(request: Request, context: Params) {
   return handle(async () => {
     const { id } = await context.params;
     await requireMember(request, id);
-    const { data } = await db().from('members').select('*').eq('trip_id', id).order('joined_at');
+    const { data } = await db()
+      .from('members')
+      .select('*')
+      .eq('trip_id', id)
+      .order('joined_at');
     return ok(data ?? []);
   });
 }
@@ -23,7 +27,9 @@ export async function GET(request: Request, context: Params) {
 export async function POST(request: Request, context: Params) {
   return handle(async () => {
     const { id } = await context.params;
-    const trip = await unwrap<Trip>(db().from('trips').select('*').eq('id', id).maybeSingle());
+    const trip = await unwrap<Trip>(
+      db().from('trips').select('*').eq('id', id).maybeSingle(),
+    );
     const user = await userFromSession(request);
 
     // A signed-in account that is already a member gets its existing token back
@@ -47,7 +53,9 @@ export async function POST(request: Request, context: Params) {
             .select()
             .single();
           if (reactivateError || !reactivated) {
-            throw new Error(reactivateError?.message ?? 'Could not rejoin trip');
+            throw new Error(
+              reactivateError?.message ?? 'Could not rejoin trip',
+            );
           }
           member = reactivated;
           await logActivity(id, existing.id, 'rejoined', {});
@@ -69,10 +77,14 @@ export async function POST(request: Request, context: Params) {
       }
     }
 
-    if (trip.status !== 'active') throw new ApiError('This trip is closed', 409);
+    if (trip.status !== 'active')
+      throw new ApiError('This trip is closed', 409);
     const body = await json<{ name?: string }>(request);
     const name = body.name?.trim() || user?.name;
-    if (!name) throw new ApiError('Please enter your name', 400, { name: 'Name is required' });
+    if (!name)
+      throw new ApiError('Please enter your name', 400, {
+        name: 'Name is required',
+      });
 
     const memberId = crypto.randomUUID();
     const token = newToken();
@@ -85,16 +97,18 @@ export async function POST(request: Request, context: Params) {
       .eq('trip_id', id);
     const colour = colours[(count ?? 0) % colours.length];
 
-    const { error } = await db().from('members').insert({
-      id: memberId,
-      trip_id: id,
-      user_id: user?.id ?? null,
-      name,
-      role: 'member',
-      joined_at: now,
-      join_date: today,
-      colour,
-    });
+    const { error } = await db()
+      .from('members')
+      .insert({
+        id: memberId,
+        trip_id: id,
+        user_id: user?.id ?? null,
+        name,
+        role: 'member',
+        joined_at: now,
+        join_date: today,
+        colour,
+      });
     if (error) throw new Error(error.message);
     const { error: tokenError } = await db()
       .from('member_tokens')
@@ -102,6 +116,18 @@ export async function POST(request: Request, context: Params) {
     if (tokenError) throw new Error(tokenError.message);
     await logActivity(id, memberId, 'joined', { name });
 
-    return ok({ token, member: { id: memberId, name, role: 'member', join_date: today, colour } }, 201);
+    return ok(
+      {
+        token,
+        member: {
+          id: memberId,
+          name,
+          role: 'member',
+          join_date: today,
+          colour,
+        },
+      },
+      201,
+    );
   });
 }

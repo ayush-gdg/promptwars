@@ -25,17 +25,19 @@ export function DotMatrixText({
     >
       {characters.flatMap((glyph, charIndex) =>
         glyph.flatMap((row, y) =>
-          row.split('').map((bit, x) =>
-            bit === '1' ? (
-              <circle
-                key={`${charIndex}-${x}-${y}`}
-                cx={charIndex * 6 + x + 0.5}
-                cy={y + 0.5}
-                r={0.38}
-                fill="currentColor"
-              />
-            ) : null,
-          ),
+          row
+            .split('')
+            .map((bit, x) =>
+              bit === '1' ? (
+                <circle
+                  key={`${charIndex}-${x}-${y}`}
+                  cx={charIndex * 6 + x + 0.5}
+                  cy={y + 0.5}
+                  r={0.38}
+                  fill="currentColor"
+                />
+              ) : null,
+            ),
         ),
       )}
     </svg>

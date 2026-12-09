@@ -11,7 +11,14 @@ import { RouteTab } from '@/components/RouteTab';
 import { SettleTab } from '@/components/SettleTab';
 import { TripHeader } from '@/components/TripHeader';
 import { TripNav, type TripTab } from '@/components/TripNav';
-import { Button, ConfirmDialog, EmptyState, Skeleton, ToastProvider, useToast } from '@/components/ui';
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Skeleton,
+  ToastProvider,
+  useToast,
+} from '@/components/ui';
 
 function TripInner() {
   const params = useParams<{ code: string }>();
@@ -42,10 +49,16 @@ function TripInner() {
 
   if (lookupError || error) {
     return (
-      <main className="max-w-2xl mx-auto px-5 py-20">
+      <main className="mx-auto max-w-2xl px-5 py-20">
         <EmptyState title="Trip not available">
-          {lookupError ?? error?.message ?? 'Check the invite link and try again.'}
-          <div className="mt-5"><Link href="/"><Button variant="outline">Back to TripSplit</Button></Link></div>
+          {lookupError ??
+            error?.message ??
+            'Check the invite link and try again.'}
+          <div className="mt-5">
+            <Link href="/">
+              <Button variant="outline">Back to TripSplit</Button>
+            </Link>
+          </div>
         </EmptyState>
       </main>
     );
@@ -53,7 +66,7 @@ function TripInner() {
 
   if (!tripId || !data || (isLoading && !data)) {
     return (
-      <main className="max-w-5xl mx-auto px-5 py-12 space-y-6">
+      <main className="mx-auto max-w-5xl space-y-6 px-5 py-12">
         <Skeleton height={44} width="40%" />
         <Skeleton height={64} width="70%" />
         <Skeleton height={220} />
@@ -65,10 +78,14 @@ function TripInner() {
   const me = members.find((m) => m.id === currentMemberId);
   if (!me) {
     return (
-      <main className="max-w-2xl mx-auto px-5 py-20">
+      <main className="mx-auto max-w-2xl px-5 py-20">
         <EmptyState title="You are not in this trip yet">
           Join with the invite link to view the itinerary and expenses.
-          <div className="mt-5"><Link href={`/join/${code}`}><Button>Join trip</Button></Link></div>
+          <div className="mt-5">
+            <Link href={`/join/${code}`}>
+              <Button>Join trip</Button>
+            </Link>
+          </div>
         </EmptyState>
       </main>
     );
@@ -77,7 +94,11 @@ function TripInner() {
   const closeTrip = async () => {
     setClosing(true);
     try {
-      await api(`/api/trips/${trip.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'closed' }) }, trip.id);
+      await api(
+        `/api/trips/${trip.id}`,
+        { method: 'PATCH', body: JSON.stringify({ status: 'closed' }) },
+        trip.id,
+      );
       toast('Trip closed — final settlement is ready');
       refresh();
     } catch (err) {
@@ -88,13 +109,15 @@ function TripInner() {
   };
 
   const copyLink = () => {
-    void navigator.clipboard?.writeText(`${window.location.origin}/join/${trip.join_code}`);
+    void navigator.clipboard?.writeText(
+      `${window.location.origin}/join/${trip.join_code}`,
+    );
     toast('Invite link copied');
   };
 
   return (
     <>
-      <main className="max-w-5xl mx-auto px-5 pb-28 pt-8 sm:pt-12">
+      <main className="mx-auto max-w-5xl px-5 pt-8 pb-28 sm:pt-12">
         <TripHeader
           trip={trip}
           members={members}
@@ -106,11 +129,18 @@ function TripInner() {
         />
 
         {membersOpen && (
-          <MembersPanel trip={trip} members={members} currentMemberId={currentMemberId} refresh={refresh} />
+          <MembersPanel
+            trip={trip}
+            members={members}
+            currentMemberId={currentMemberId}
+            refresh={refresh}
+          />
         )}
 
         <div key={active} className="view-enter space-y-12 pt-4">
-          {active === 'route' && <RouteTab trip={trip} stops={stops} refresh={refresh} />}
+          {active === 'route' && (
+            <RouteTab trip={trip} stops={stops} refresh={refresh} />
+          )}
           {active === 'expenses' && (
             <ExpensesTab
               trip={trip}
@@ -121,13 +151,24 @@ function TripInner() {
             />
           )}
           {active === 'balances' && (
-            <BalancesTab trip={trip} expenses={expenses} members={members} currentMemberId={currentMemberId} />
+            <BalancesTab
+              trip={trip}
+              expenses={expenses}
+              members={members}
+              currentMemberId={currentMemberId}
+            />
           )}
-          {active === 'settle' && <SettleTab trip={trip} members={members} tripId={trip.id} />}
+          {active === 'settle' && (
+            <SettleTab trip={trip} members={members} tripId={trip.id} />
+          )}
         </div>
       </main>
 
-      <TripNav active={active} onChange={setActive} onHome={() => router.push('/')} />
+      <TripNav
+        active={active}
+        onChange={setActive}
+        onHome={() => router.push('/')}
+      />
 
       <ConfirmDialog
         open={closing}
@@ -135,12 +176,19 @@ function TripInner() {
         message="The settlement becomes final. You can reopen it later from the API if needed."
         confirmLabel="Close trip"
         onCancel={() => setClosing(false)}
-        onConfirm={() => { setClosing(false); void closeTrip(); }}
+        onConfirm={() => {
+          setClosing(false);
+          void closeTrip();
+        }}
       />
     </>
   );
 }
 
 export default function TripPage() {
-  return <ToastProvider><TripInner /></ToastProvider>;
+  return (
+    <ToastProvider>
+      <TripInner />
+    </ToastProvider>
+  );
 }

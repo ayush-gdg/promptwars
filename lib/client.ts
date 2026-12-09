@@ -31,7 +31,11 @@ export type Membership = {
   memberId: string;
   token: string;
 };
-export type AccountPayload = { token: string; account: Account; memberships: Membership[] };
+export type AccountPayload = {
+  token: string;
+  account: Account;
+  memberships: Membership[];
+};
 
 export function getSession(): string | null {
   if (typeof window === 'undefined') return null;
@@ -75,7 +79,10 @@ export function setAccountCache(data: AccountData) {
 export function saveAccountPayload(payload: AccountPayload) {
   setSession(payload.token);
   setAccount(payload.account);
-  setAccountCache({ account: payload.account, memberships: payload.memberships });
+  setAccountCache({
+    account: payload.account,
+    memberships: payload.memberships,
+  });
   setLastName(payload.account.name);
   restoreMemberships(payload.memberships);
 }
@@ -223,7 +230,11 @@ export function setMemberId(tripId: string, memberId: string) {
   window.localStorage.setItem(`tripsplit.member:${tripId}`, memberId);
 }
 
-export async function api<T>(path: string, options: RequestInit = {}, tripId?: string): Promise<T> {
+export async function api<T>(
+  path: string,
+  options: RequestInit = {},
+  tripId?: string,
+): Promise<T> {
   const token = tripId ? getToken(tripId) : null;
   const session = getSession();
   const response = await fetch(path, {
@@ -236,7 +247,8 @@ export async function api<T>(path: string, options: RequestInit = {}, tripId?: s
     },
   });
   const payload = (await response.json()) as ApiResponse<T>;
-  if (!payload.ok) throw Object.assign(new Error(payload.error), { fields: payload.fields });
+  if (!payload.ok)
+    throw Object.assign(new Error(payload.error), { fields: payload.fields });
   return payload.data;
 }
 
@@ -262,28 +274,40 @@ export function useTrip(tripId: string | null) {
   return useSWR<TripSnapshot, Error, [string, string] | null>(
     tripId ? ['trip', tripId] : null,
     ([, id]) => api<TripSnapshot>(`/api/trips/${id}`, {}, id),
-    { refreshInterval: 5000, revalidateIfStale: false, dedupingInterval: 60_000 },
+    {
+      refreshInterval: 5000,
+      revalidateIfStale: false,
+      dedupingInterval: 60_000,
+    },
   );
 }
 
 type AnalysisPayload = Analysis & {
-  paidVsConsumed: Array<{ memberId: string; paidMinor: number; consumedMinor: number }>;
+  paidVsConsumed: Array<{
+    memberId: string;
+    paidMinor: number;
+    consumedMinor: number;
+  }>;
 };
 
 export function useAnalysis(tripId: string | null) {
   return useSWR<AnalysisPayload, Error, [string, string] | null>(
     tripId ? ['analysis', tripId] : null,
     ([, id]) => api<AnalysisPayload>(`/api/trips/${id}/analysis`, {}, id),
-    { refreshInterval: 8000, revalidateIfStale: false, dedupingInterval: 60_000 },
+    {
+      refreshInterval: 8000,
+      revalidateIfStale: false,
+      dedupingInterval: 60_000,
+    },
   );
 }
 
 export function useCountries() {
-  return useSWR<Array<{ code: string; name: string; currency: string; digits: number }>>(
-    '/api/countries',
-    () => api('/api/countries'),
-    { revalidateOnFocus: false },
-  );
+  return useSWR<
+    Array<{ code: string; name: string; currency: string; digits: number }>
+  >('/api/countries', () => api('/api/countries'), {
+    revalidateOnFocus: false,
+  });
 }
 
 // Shared state is refreshed by polling. After the anon RLS lockdown, direct

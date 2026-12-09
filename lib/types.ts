@@ -1,6 +1,7 @@
 export type Role = 'admin' | 'member';
 export type TravelMode = 'car' | 'bus' | 'train' | 'flight' | 'bike' | 'walk';
-export type Category = 'stay' | 'food' | 'transport' | 'activities' | 'shopping' | 'other';
+export type Category =
+  'stay' | 'food' | 'transport' | 'activities' | 'shopping' | 'other';
 export type SplitType = 'equal' | 'exact';
 export type Override = 'include' | 'exclude' | null;
 

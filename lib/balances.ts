@@ -6,7 +6,10 @@ import type { Expense, Member, MemberBalance } from './types';
 // charged their own share, so that share cancels rather than creating a debt
 // to themselves.
 
-export function computeBalances(expenses: Expense[], members: Member[]): MemberBalance[] {
+export function computeBalances(
+  expenses: Expense[],
+  members: Member[],
+): MemberBalance[] {
   const balances: Record<string, MemberBalance> = {};
   for (const member of members) {
     balances[member.id] = {
@@ -27,7 +30,8 @@ export function computeBalances(expenses: Expense[], members: Member[]): MemberB
     );
     if (expense.split_type === 'exact' && exactRows.length === ids.length) {
       const supplied: Record<string, number> = {};
-      for (const row of exactRows) supplied[row.member_id] = row.exact_minor ?? 0;
+      for (const row of exactRows)
+        supplied[row.member_id] = row.exact_minor ?? 0;
       shares = normalizeExact(supplied, expense.amount_minor);
     } else {
       shares = splitMinor(expense.amount_minor, ids);
@@ -45,5 +49,7 @@ export function computeBalances(expenses: Expense[], members: Member[]): MemberB
   for (const balance of Object.values(balances)) {
     balance.netMinor = balance.paidMinor - balance.consumedMinor;
   }
-  return Object.values(balances).sort((a, b) => a.memberId.localeCompare(b.memberId));
+  return Object.values(balances).sort((a, b) =>
+    a.memberId.localeCompare(b.memberId),
+  );
 }

@@ -5,7 +5,10 @@ export async function GET() {
   try {
     const { error } = await db().from('trips').select('id').limit(1);
     if (error) throw new Error(error.message);
-    return NextResponse.json({ ok: true, data: { status: 'up', database: 'up' } });
+    return NextResponse.json({
+      ok: true,
+      data: { status: 'up', database: 'up' },
+    });
   } catch (error) {
     return NextResponse.json(
       {

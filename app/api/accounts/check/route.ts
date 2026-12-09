@@ -11,16 +11,31 @@ export async function GET(request: Request) {
       { status: 429, headers: { 'Retry-After': String(limited.retryAfter) } },
     );
   }
-  const username = normalizeUsername(new URL(request.url).searchParams.get('username') ?? '');
+  const username = normalizeUsername(
+    new URL(request.url).searchParams.get('username') ?? '',
+  );
   if (!validUsername(username)) {
-    return NextResponse.json({ ok: true, data: { valid: false, available: false } });
+    return NextResponse.json({
+      ok: true,
+      data: { valid: false, available: false },
+    });
   }
-  const { data, error } = await db().from('users').select('id').eq('username', username).maybeSingle();
+  const { data, error } = await db()
+    .from('users')
+    .select('id')
+    .eq('username', username)
+    .maybeSingle();
   if (error) {
     return NextResponse.json(
-      { ok: false, error: 'Account database is not ready. Run supabase/accounts.sql.' },
+      {
+        ok: false,
+        error: 'Account database is not ready. Run supabase/accounts.sql.',
+      },
       { status: 503 },
     );
   }
-  return NextResponse.json({ ok: true, data: { valid: true, available: !data } });
+  return NextResponse.json({
+    ok: true,
+    data: { valid: true, available: !data },
+  });
 }

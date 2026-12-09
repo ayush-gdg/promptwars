@@ -7,7 +7,7 @@ const PETALS = Array.from({ length: 26 }, (_, index) => {
     delay: -((index * 1.7) % 18),
     duration: 9 + (seed % 7),
     size: 7 + (seed % 6),
-    drift: ((index % 2 ? 1 : -1) * (30 + (seed % 70))),
+    drift: (index % 2 ? 1 : -1) * (30 + (seed % 70)),
   };
 });
 

@@ -18,8 +18,18 @@ describe('rate limiting', () => {
   });
 
   it('extracts the client IP from proxy headers', () => {
-    expect(clientIp(new Request('http://x/', { headers: { 'x-forwarded-for': '1.2.3.4, 5.6.7.8' } }))).toBe('1.2.3.4');
-    expect(clientIp(new Request('http://x/', { headers: { 'x-real-ip': '9.8.7.6' } }))).toBe('9.8.7.6');
+    expect(
+      clientIp(
+        new Request('http://x/', {
+          headers: { 'x-forwarded-for': '1.2.3.4, 5.6.7.8' },
+        }),
+      ),
+    ).toBe('1.2.3.4');
+    expect(
+      clientIp(
+        new Request('http://x/', { headers: { 'x-real-ip': '9.8.7.6' } }),
+      ),
+    ).toBe('9.8.7.6');
     expect(clientIp(new Request('http://x/'))).toBe('unknown');
   });
 });

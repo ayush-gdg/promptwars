@@ -8,5 +8,10 @@ export default defineConfig({
   use: { baseURL, trace: 'retain-on-failure' },
   webServer: process.env.TEST_BASE_URL
     ? undefined
-    : { command: 'npm run dev', url: baseURL, reuseExistingServer: true, timeout: 120_000 },
+    : {
+        command: 'npm run dev',
+        url: baseURL,
+        reuseExistingServer: true,
+        timeout: 120_000,
+      },
 });

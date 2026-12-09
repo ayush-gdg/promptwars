@@ -6,7 +6,11 @@ const buckets = new Map<string, Bucket>();
 
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for');
-  return forwarded?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
+  return (
+    forwarded?.split(',')[0]?.trim() ||
+    request.headers.get('x-real-ip') ||
+    'unknown'
+  );
 }
 
 export function rateLimit(key: string, limit: number, windowMs: number) {

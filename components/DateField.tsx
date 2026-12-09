@@ -5,8 +5,18 @@ import { CalendarDays, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 const iso = (date: Date) =>
@@ -21,7 +31,11 @@ const parse = (value: string) => {
 const format = (value: string) => {
   const date = parse(value);
   if (!date) return '';
-  return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  return date.toLocaleDateString('en-US', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 };
 
 const formatTime = (time: string) => {
@@ -78,23 +92,38 @@ function CalendarDialog({
 
   const today = iso(new Date());
   const shift = (months: number) =>
-    setView((current) => new Date(current.getFullYear(), current.getMonth() + months, 1));
+    setView(
+      (current) =>
+        new Date(current.getFullYear(), current.getMonth() + months, 1),
+    );
 
   return (
     <>
       <div className="date-dialog-head">
-        <button type="button" className="btn btn-outline btn-icon" onClick={() => shift(-1)} aria-label="Previous month">
+        <button
+          type="button"
+          className="btn btn-outline btn-icon"
+          onClick={() => shift(-1)}
+          aria-label="Previous month"
+        >
           <ChevronLeft size={18} strokeWidth={1.75} />
         </button>
         <div className="date-month">
           {MONTHS[view.getMonth()]} {view.getFullYear()}
         </div>
-        <button type="button" className="btn btn-outline btn-icon" onClick={() => shift(1)} aria-label="Next month">
+        <button
+          type="button"
+          className="btn btn-outline btn-icon"
+          onClick={() => shift(1)}
+          aria-label="Next month"
+        >
           <ChevronRight size={18} strokeWidth={1.75} />
         </button>
       </div>
       <div className="date-weekdays">
-        {WEEKDAYS.map((day, index) => <span key={index}>{day}</span>)}
+        {WEEKDAYS.map((day, index) => (
+          <span key={index}>{day}</span>
+        ))}
       </div>
       <div className="date-grid" role="grid" aria-label={label}>
         {days.map((day, index) => {
@@ -145,7 +174,9 @@ export function DateField({
       >
         <CalendarDays size={18} strokeWidth={1.75} />
         <span className="field-label-float">{label}</span>
-        <span className="country-value">{value ? format(value) : 'Pick a date'}</span>
+        <span className="country-value">
+          {value ? format(value) : 'Pick a date'}
+        </span>
       </button>
 
       {open && (
@@ -160,14 +191,26 @@ export function DateField({
             <CalendarDialog
               label={label}
               value={value}
-              onSelect={(date) => { onChange(date); setOpen(false); }}
+              onSelect={(date) => {
+                onChange(date);
+                setOpen(false);
+              }}
             >
               <div className="date-actions">
-                <button type="button" className="btn btn-outline btn-small" onClick={() => setOpen(false)}>Cancel</button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-small"
+                  onClick={() => setOpen(false)}
+                >
+                  Cancel
+                </button>
                 <button
                   type="button"
                   className="btn btn-small"
-                  onClick={() => { onChange(today); setOpen(false); }}
+                  onClick={() => {
+                    onChange(today);
+                    setOpen(false);
+                  }}
                 >
                   Today
                 </button>
@@ -193,8 +236,12 @@ export function DateTimeField({
   const [open, setOpen] = useState(false);
   const [datePart = '', timePart = ''] = value ? value.split('T') : [];
   const [draftDate, setDraftDate] = useState(() => datePart || iso(new Date()));
-  const [hour, setHour] = useState(() => (timePart ? timePart.slice(0, 2) : '12'));
-  const [minute, setMinute] = useState(() => (timePart ? timePart.slice(3, 5) : '00'));
+  const [hour, setHour] = useState(() =>
+    timePart ? timePart.slice(0, 2) : '12',
+  );
+  const [minute, setMinute] = useState(() =>
+    timePart ? timePart.slice(3, 5) : '00',
+  );
   useEscape(open, () => setOpen(false));
 
   const openPicker = () => {
@@ -225,7 +272,9 @@ export function DateTimeField({
       >
         <Clock size={18} strokeWidth={1.75} />
         <span className="field-label-float">{label}</span>
-        <span className="country-value">{value ? formatDateTime(value) : 'Pick date & time'}</span>
+        <span className="country-value">
+          {value ? formatDateTime(value) : 'Pick date & time'}
+        </span>
       </button>
 
       {open && (
@@ -250,11 +299,20 @@ export function DateTimeField({
                     inputMode="numeric"
                     value={hour}
                     onChange={(event) => setHour(numeric(event.target.value))}
-                    onBlur={() => setHour((current) => String(Math.min(23, Number(current) || 0)).padStart(2, '0'))}
+                    onBlur={() =>
+                      setHour((current) =>
+                        String(Math.min(23, Number(current) || 0)).padStart(
+                          2,
+                          '0',
+                        ),
+                      )
+                    }
                     aria-label={`${label} hour`}
                   />
                 </label>
-                <span className="dt-time-sep" aria-hidden="true">:</span>
+                <span className="dt-time-sep" aria-hidden="true">
+                  :
+                </span>
                 <label className="dt-time-box">
                   <span>Minute</span>
                   <input
@@ -262,14 +320,33 @@ export function DateTimeField({
                     inputMode="numeric"
                     value={minute}
                     onChange={(event) => setMinute(numeric(event.target.value))}
-                    onBlur={() => setMinute((current) => String(Math.min(59, Number(current) || 0)).padStart(2, '0'))}
+                    onBlur={() =>
+                      setMinute((current) =>
+                        String(Math.min(59, Number(current) || 0)).padStart(
+                          2,
+                          '0',
+                        ),
+                      )
+                    }
                     aria-label={`${label} minute`}
                   />
                 </label>
               </div>
               <div className="date-actions">
-                <button type="button" className="btn btn-outline btn-small" onClick={() => setOpen(false)}>Cancel</button>
-                <button type="button" className="btn btn-small" onClick={commit}>Set</button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-small"
+                  onClick={() => setOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  onClick={commit}
+                >
+                  Set
+                </button>
               </div>
             </CalendarDialog>
           </div>

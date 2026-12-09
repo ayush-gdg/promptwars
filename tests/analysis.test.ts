@@ -15,7 +15,11 @@ const member = (id: string, name: string): Member => ({
   created_at: '2026-12-01T00:00:00Z',
 });
 
-const members = [member('a', 'Aman'), member('b', 'Riya'), member('c', 'Karan')];
+const members = [
+  member('a', 'Aman'),
+  member('b', 'Riya'),
+  member('c', 'Karan'),
+];
 const expenses: Expense[] = [
   {
     id: 'e1',
@@ -29,7 +33,11 @@ const expenses: Expense[] = [
     is_fixed: true,
     created_by: 'a',
     created_at: '2026-12-01T00:00:00Z',
-    splits: ['a', 'b', 'c'].map((member_id) => ({ member_id, exact_minor: null, override: null })),
+    splits: ['a', 'b', 'c'].map((member_id) => ({
+      member_id,
+      exact_minor: null,
+      override: null,
+    })),
   },
   {
     id: 'e2',
@@ -56,8 +64,13 @@ describe('analysis helpers', () => {
     const analysis = buildAnalysis(expenses, members);
     expect(analysis.totalMinor).toBe(900100);
     expect(analysis.category.map((c) => c.category)).toEqual(['stay', 'food']);
-    expect(analysis.days.map((d) => d.date)).toEqual(['2026-12-01', '2026-12-02']);
-    expect(analysis.settlement.reduce((sum, p) => sum + p.amountMinor, 0)).toBeGreaterThan(0);
+    expect(analysis.days.map((d) => d.date)).toEqual([
+      '2026-12-01',
+      '2026-12-02',
+    ]);
+    expect(
+      analysis.settlement.reduce((sum, p) => sum + p.amountMinor, 0),
+    ).toBeGreaterThan(0);
   });
 
   it('returns paid vs consumed per member', () => {

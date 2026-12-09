@@ -40,17 +40,29 @@ export function DashboardNav({
   const goHome = () => {
     setExpanded(false);
     router.push('/');
-    setTimeout(() => document.getElementById('your-trips')?.scrollIntoView({ behavior: 'smooth' }), 60);
+    setTimeout(
+      () =>
+        document
+          .getElementById('your-trips')
+          ?.scrollIntoView({ behavior: 'smooth' }),
+      60,
+    );
   };
 
   return (
     <div className="dashboard-nav" ref={pillRef}>
-      <div className={`nav-expand ${expanded ? 'nav-expand-open' : ''}`} aria-hidden={!expanded}>
+      <div
+        className={`nav-expand ${expanded ? 'nav-expand-open' : ''}`}
+        aria-hidden={!expanded}
+      >
         <button
           type="button"
           className="nav-expand-item"
           tabIndex={expanded ? 0 : -1}
-          onClick={() => { setExpanded(false); onCreate(); }}
+          onClick={() => {
+            setExpanded(false);
+            onCreate();
+          }}
         >
           <Plus size={18} strokeWidth={1.75} />
           Create trip
@@ -59,7 +71,10 @@ export function DashboardNav({
           type="button"
           className="nav-expand-item"
           tabIndex={expanded ? 0 : -1}
-          onClick={() => { setExpanded(false); onJoin(); }}
+          onClick={() => {
+            setExpanded(false);
+            onJoin();
+          }}
         >
           <Link2 size={18} strokeWidth={1.75} />
           Join by code
@@ -67,7 +82,13 @@ export function DashboardNav({
       </div>
 
       <nav className="nav-pill" aria-label="Dashboard navigation">
-        <button type="button" className="nav-pill-btn" onClick={goHome} aria-label="Home" title="Home">
+        <button
+          type="button"
+          className="nav-pill-btn"
+          onClick={goHome}
+          aria-label="Home"
+          title="Home"
+        >
           <Home size={20} strokeWidth={1.75} />
         </button>
         <button
@@ -78,12 +99,19 @@ export function DashboardNav({
           aria-expanded={expanded}
           title="Create or join"
         >
-          {expanded ? <X size={22} strokeWidth={1.75} /> : <Plus size={22} strokeWidth={1.75} />}
+          {expanded ? (
+            <X size={22} strokeWidth={1.75} />
+          ) : (
+            <Plus size={22} strokeWidth={1.75} />
+          )}
         </button>
         <button
           type="button"
           className="nav-pill-btn"
-          onClick={() => { setExpanded(false); onProfile(); }}
+          onClick={() => {
+            setExpanded(false);
+            onProfile();
+          }}
           aria-label="Profile"
           title="Change name"
         >

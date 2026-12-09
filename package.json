@@ -8,6 +8,8 @@
     "start": "next start",
     "test": "vitest run",
     "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "check": "npm run lint && tsc --noEmit && vitest run && next build",
@@ -36,6 +38,8 @@
     "eslint-config-next": "^16.5.0",
     "lighthouse": "^13.7.0",
     "playwright": "^1.65.2",
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"

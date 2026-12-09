@@ -12,7 +12,9 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
 
   useEffect(() => {
     const stored = localStorage.getItem('tripsplit.theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const prefersDark = window.matchMedia(
+      '(prefers-color-scheme: dark)',
+    ).matches;
     setDark(stored ? stored === 'dark' : prefersDark);
   }, []);
 
@@ -27,7 +29,9 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       Math.max(x, window.innerWidth - x),
       Math.max(y, window.innerHeight - y),
     );
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
 
     const apply = () => {
       document.documentElement.dataset.theme = next ? 'dark' : 'light';
@@ -47,7 +51,9 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     ripple.style.setProperty('--theme-y', `${y}px`);
     ripple.style.setProperty('--theme-radius', `${radius}px`);
     document.body.appendChild(ripple);
-    ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+    ripple.addEventListener('animationend', () => ripple.remove(), {
+      once: true,
+    });
 
     const doc = document as ViewTransitionDocument;
     if (doc.startViewTransition) {
@@ -57,7 +63,9 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       root.style.setProperty('--theme-radius', `${radius}px`);
       root.classList.add('theme-transitioning');
       const transition = doc.startViewTransition(apply);
-      void transition.finished.finally(() => root.classList.remove('theme-transitioning'));
+      void transition.finished.finally(() =>
+        root.classList.remove('theme-transitioning'),
+      );
       return;
     }
 
@@ -90,8 +98,16 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       title={dark ? 'Light theme' : 'Dark theme'}
     >
       <span className="theme-icon-wrap" data-dark={dark} aria-hidden="true">
-        <Moon className="theme-icon theme-icon-moon" size={20} strokeWidth={1.75} />
-        <Sun className="theme-icon theme-icon-sun" size={20} strokeWidth={1.75} />
+        <Moon
+          className="theme-icon theme-icon-moon"
+          size={20}
+          strokeWidth={1.75}
+        />
+        <Sun
+          className="theme-icon theme-icon-sun"
+          size={20}
+          strokeWidth={1.75}
+        />
       </span>
     </button>
   );

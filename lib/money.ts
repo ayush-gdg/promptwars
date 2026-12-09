@@ -2,6 +2,11 @@
 // equal and exact modes, and the parts must always add up to the whole.
 // Invariants here are covered by tests/logic.test.ts.
 
+/**
+ * Splits an integer total into stable equal shares whose sum equals the total.
+ * @param totalMinor Total in integer minor units.
+ * @param participantIds Member ids; de-duplicated and sorted for stability.
+ */
 export function splitMinor(
   totalMinor: number,
   participantIds: string[],
@@ -17,7 +22,8 @@ export function splitMinor(
   // id-based tie-break makes the distribution deterministic for everyone.
   for (let i = 0; i < remainder; i += 1) shares[ids[i % ids.length]] += 1;
   const sum = Object.values(shares).reduce((a, b) => a + b, 0);
-  if (sum !== total) throw new Error(`Split invariant failed: ${sum} != ${total}`);
+  if (sum !== total)
+    throw new Error(`Split invariant failed: ${sum} != ${total}`);
   return shares;
 }
 
@@ -34,10 +40,14 @@ export function normalizeExact(
   const sum = Object.values(result).reduce((a, b) => a + b, 0);
   const residual = Math.round(totalMinor) - sum;
   if (residual !== 0) {
-    const largest = ids.reduce((best, id) => (result[id] > result[best] ? id : best), ids[0]);
+    const largest = ids.reduce(
+      (best, id) => (result[id] > result[best] ? id : best),
+      ids[0],
+    );
     result[largest] += residual;
   }
   const finalSum = Object.values(result).reduce((a, b) => a + b, 0);
-  if (finalSum !== Math.round(totalMinor)) throw new Error('Exact split invariant failed');
+  if (finalSum !== Math.round(totalMinor))
+    throw new Error('Exact split invariant failed');
   return result;
 }

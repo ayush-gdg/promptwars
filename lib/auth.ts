@@ -4,11 +4,15 @@ import type { Member } from './types';
 
 export function tokenFrom(request: Request): string | null {
   const header = request.headers.get('authorization');
-  if (header?.toLowerCase().startsWith('bearer ')) return header.slice(7).trim();
+  if (header?.toLowerCase().startsWith('bearer '))
+    return header.slice(7).trim();
   return new URL(request.url).searchParams.get('token');
 }
 
-export async function requireMember(request: Request, tripId: string): Promise<Member> {
+export async function requireMember(
+  request: Request,
+  tripId: string,
+): Promise<Member> {
   const token = tokenFrom(request);
   if (!token) throw new ApiError('Missing member token', 401);
 
@@ -37,7 +41,8 @@ export async function userFromSession(request: Request) {
     .select('user_id, expires_at')
     .eq('token', token)
     .maybeSingle();
-  if (!session || new Date(session.expires_at).getTime() < Date.now()) return null;
+  if (!session || new Date(session.expires_at).getTime() < Date.now())
+    return null;
   const { data: user } = await db()
     .from('users')
     .select('id, username, name')
@@ -46,7 +51,10 @@ export async function userFromSession(request: Request) {
   return user;
 }
 
-export async function requireAdmin(request: Request, tripId: string): Promise<Member> {
+export async function requireAdmin(
+  request: Request,
+  tripId: string,
+): Promise<Member> {
   const member = await requireMember(request, tripId);
   if (member.role !== 'admin') throw new ApiError('Admin access required', 403);
   return member;

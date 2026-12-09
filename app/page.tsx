@@ -29,7 +29,15 @@ import { DateField } from '@/components/DateField';
 import { DashboardNav } from '@/components/DashboardNav';
 import { DotMatrixText } from '@/components/DotMatrixText';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { Button, ConfirmDialog, EmptyState, Field, Sheet, Skeleton, useToast } from '@/components/ui';
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Field,
+  Sheet,
+  Skeleton,
+  useToast,
+} from '@/components/ui';
 
 type TripCard = SavedTrip & {
   status?: string;
@@ -72,7 +80,10 @@ export default function HomePage() {
       from.getMonth() === to.getMonth() &&
       from.getFullYear() === to.getFullYear()
     ) {
-      const month = new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' })
+      const month = new Intl.DateTimeFormat('en-IN', {
+        month: 'short',
+        year: 'numeric',
+      })
         .format(to)
         .toUpperCase();
       return `${from.getDate()}–${to.getDate()} ${month}`;
@@ -109,7 +120,11 @@ export default function HomePage() {
     void Promise.all(
       entries.map(async (entry) => {
         try {
-          const snapshot = await api<TripSnapshot>(`/api/trips/${entry.id}`, {}, entry.id);
+          const snapshot = await api<TripSnapshot>(
+            `/api/trips/${entry.id}`,
+            {},
+            entry.id,
+          );
           return {
             ...entry,
             name: snapshot.trip.name,
@@ -158,7 +173,12 @@ export default function HomePage() {
       });
       setToken(result.tripId, result.token);
       setMemberId(result.tripId, result.member.id);
-      saveTrip({ id: result.tripId, code: result.joinCode, name: tripName, memberId: result.member.id });
+      saveTrip({
+        id: result.tripId,
+        code: result.joinCode,
+        name: tripName,
+        memberId: result.member.id,
+      });
       router.push(`/trips/${result.joinCode}`);
     } catch (error) {
       toast((error as Error).message, 'error');
@@ -177,13 +197,18 @@ export default function HomePage() {
     }
     setBusy(true);
     try {
-      const result = await api<{ tripId: string; joinCode: string; tokens: Record<string, string> }>(
-        '/api/demo',
-        { method: 'POST' },
-      );
+      const result = await api<{
+        tripId: string;
+        joinCode: string;
+        tokens: Record<string, string>;
+      }>('/api/demo', { method: 'POST' });
       saveDemoCache(result.tripId, result.joinCode);
       setToken(result.tripId, result.tokens.Aman);
-      const snapshot = await api<TripSnapshot>(`/api/trips/${result.tripId}`, {}, result.tripId);
+      const snapshot = await api<TripSnapshot>(
+        `/api/trips/${result.tripId}`,
+        {},
+        result.tripId,
+      );
       const admin = snapshot.members.find((member) => member.name === 'Aman');
       if (admin) setMemberId(result.tripId, admin.id);
       // The demo is an explore-only trip: keep its token for this browser,
@@ -214,7 +239,10 @@ export default function HomePage() {
         );
         toast('You left the trip. Rejoin with the code to restore your place.');
       } catch (error) {
-        toast(`Removed here, but could not update membership: ${(error as Error).message}`, 'error');
+        toast(
+          `Removed here, but could not update membership: ${(error as Error).message}`,
+          'error',
+        );
       }
     }
     forgetTrip(id);
@@ -225,7 +253,7 @@ export default function HomePage() {
   if (!ready) {
     return (
       <ToastBoundary>
-        <main className="max-w-6xl mx-auto px-5 py-8 sm:py-12 space-y-4">
+        <main className="mx-auto max-w-6xl space-y-4 px-5 py-8 sm:py-12">
           <Skeleton height={32} width="30%" />
           <Skeleton height={120} />
           <Skeleton height={72} />
@@ -236,8 +264,8 @@ export default function HomePage() {
 
   return (
     <ToastBoundary>
-      <main className="max-w-6xl mx-auto px-5 py-8 sm:py-12">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <main className="mx-auto max-w-6xl px-5 py-8 sm:py-12">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <DotMatrixText text="TripSplit" size={24} />
           <div className="flex items-center gap-2">
             <span className="tag tag-active">
@@ -251,21 +279,33 @@ export default function HomePage() {
           <div className="section-head">
             <Compass size={18} strokeWidth={1.75} />
             <h2>Your trips</h2>
-            <button type="button" className="tag ml-auto" onClick={openDemo} disabled={busy}>
+            <button
+              type="button"
+              className="tag ml-auto"
+              onClick={openDemo}
+              disabled={busy}
+            >
               <Compass size={13} strokeWidth={1.75} /> Demo trip
             </button>
           </div>
           {tripsLoading ? (
-            <div className="space-y-3"><Skeleton height={72} /><Skeleton height={72} /></div>
+            <div className="space-y-3">
+              <Skeleton height={72} />
+              <Skeleton height={72} />
+            </div>
           ) : trips.length === 0 ? (
             <EmptyState
               title="No trips yet"
-              action={<Button onClick={() => setCreateOpen(true)}>Create your first trip</Button>}
+              action={
+                <Button onClick={() => setCreateOpen(true)}>
+                  Create your first trip
+                </Button>
+              }
             >
               Create a trip or join with a code using the navigation pill.
             </EmptyState>
           ) : (
-            <ul className="list-none m-0 p-0 space-y-3">
+            <ul className="m-0 list-none space-y-3 p-0">
               {trips.map((trip) => (
                 <li
                   key={trip.id}
@@ -277,8 +317,10 @@ export default function HomePage() {
                     <Globe2 size={18} strokeWidth={1.75} />
                   </span>
                   <div className="trip-entry-main">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="trip-entry-title truncate">{trip.name}</span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="trip-entry-title truncate">
+                        {trip.name}
+                      </span>
                       <span className="stamp num flex-none">{trip.code}</span>
                     </div>
                     <div className="stamp trip-entry-meta truncate">
@@ -289,10 +331,17 @@ export default function HomePage() {
                     </div>
                   </div>
                   <div className="trip-entry-actions">
-                    <span className={`tag ${trip.status === 'closed' ? 'tag-signal' : 'tag-active'}`}>
+                    <span
+                      className={`tag ${trip.status === 'closed' ? 'tag-signal' : 'tag-active'}`}
+                    >
                       {trip.status ?? 'active'}
                     </span>
-                    <Button size="small" onClick={() => router.push(`/trips/${trip.code}`)}>Open</Button>
+                    <Button
+                      size="small"
+                      onClick={() => router.push(`/trips/${trip.code}`)}
+                    >
+                      Open
+                    </Button>
                     <button
                       type="button"
                       className="btn btn-outline btn-icon"
@@ -312,7 +361,11 @@ export default function HomePage() {
       <ConfirmDialog
         open={Boolean(pendingRemove)}
         title="Remove trip from dashboard?"
-        message={pendingRemove ? `You will leave “${pendingRemove.name}”. It will disappear from your trips on every device until you rejoin with the invite code.` : ''}
+        message={
+          pendingRemove
+            ? `You will leave “${pendingRemove.name}”. It will disappear from your trips on every device until you rejoin with the invite code.`
+            : ''
+        }
         confirmLabel="Remove"
         onCancel={() => setPendingRemove(null)}
         onConfirm={() => {
@@ -327,41 +380,82 @@ export default function HomePage() {
         onProfile={() => router.push('/profile')}
       />
 
-      <Sheet open={createOpen} onClose={() => setCreateOpen(false)} title="Create a trip" closeButton={false}>
+      <Sheet
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Create a trip"
+        closeButton={false}
+      >
         <div className="space-y-5">
-          <Field label="Trip name" value={tripName} onChange={(e) => setTripName(e.target.value)} placeholder="Rajasthan Trip" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <Field label="Origin" value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Delhi" />
-            <Field label="Destination" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Udaipur" />
+          <Field
+            label="Trip name"
+            value={tripName}
+            onChange={(e) => setTripName(e.target.value)}
+            placeholder="Rajasthan Trip"
+          />
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Field
+              label="Origin"
+              value={origin}
+              onChange={(e) => setOrigin(e.target.value)}
+              placeholder="Delhi"
+            />
+            <Field
+              label="Destination"
+              value={destination}
+              onChange={(e) => setDestination(e.target.value)}
+              placeholder="Udaipur"
+            />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <DateField label="Start date" value={startDate} onChange={setStartDate} />
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <DateField
+              label="Start date"
+              value={startDate}
+              onChange={setStartDate}
+            />
             <DateField label="End date" value={endDate} onChange={setEndDate} />
           </div>
           <div className="space-y-4">
-            {countriesLoading ? <Skeleton height={56} /> : (
-              <CountrySelect countries={countries ?? []} value={countryCode} onChange={setCountryCode} />
+            {countriesLoading ? (
+              <Skeleton height={56} />
+            ) : (
+              <CountrySelect
+                countries={countries ?? []}
+                value={countryCode}
+                onChange={setCountryCode}
+              />
             )}
             {selected && (
               <div className="stamp flex items-center gap-2">
                 <Globe2 size={14} strokeWidth={1.75} />
-                {selected.name} · {selected.currency} · {selected.digits} decimal places
+                {selected.name} · {selected.currency} · {selected.digits}{' '}
+                decimal places
               </div>
             )}
           </div>
           <div className="flex items-center gap-3">
             <div className="text-sm font-medium">{userName}</div>
           </div>
-          <div className="flex gap-2 justify-end pt-2">
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button onClick={create} disabled={busy || !selected || !tripName.trim()}>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={create}
+              disabled={busy || !selected || !tripName.trim()}
+            >
               {busy ? 'Creating…' : 'Create trip'}
             </Button>
           </div>
         </div>
       </Sheet>
 
-      <Sheet open={joinOpen} onClose={() => setJoinOpen(false)} title="Join by code" closeButton={false}>
+      <Sheet
+        open={joinOpen}
+        onClose={() => setJoinOpen(false)}
+        title="Join by code"
+        closeButton={false}
+      >
         <div className="space-y-5">
           <Field
             label="Join code"
@@ -371,9 +465,13 @@ export default function HomePage() {
             placeholder="DEMO01"
             className="num"
           />
-          <div className="flex flex-wrap gap-2 justify-end pt-2">
-            <Button variant="outline" onClick={() => setJoinOpen(false)}>Cancel</Button>
-            <Button onClick={join} disabled={!joinCode.trim()}>Continue</Button>
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setJoinOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={join} disabled={!joinCode.trim()}>
+              Continue
+            </Button>
           </div>
         </div>
       </Sheet>

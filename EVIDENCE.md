@@ -23,33 +23,33 @@ npm run test:e2e       # signup/create-trip, rate-limit, session revocation
 
 ## Requirement map
 
-| Requirement | Implementation | Check |
-|---|---|---|
-| Trip with name, origin, destination, dates, currency | `app/page.tsx`, `lib/countries.ts` | E2E `signup opens the dashboard...` |
-| Share link / join code, join timestamps | `app/join/[code]/page.tsx`, `app/api/trips/[id]/members/route.ts` | Live write smoke |
-| Join/leave mid-trip | `lib/eligibility.ts`, `app/api/trips/[id]/members/route.ts` | `tests/logic.test.ts` |
-| Admin and Member roles | `lib/auth.ts`, `app/api/trips/[id]/**` | Server route guards |
-| Shared multi-stop route, six modes, stop metadata | `app/api/trips/[id]/stops/route.ts`, `components/RouteTab.tsx` | Section 5 checklist in README |
-| Expenses: categories, equal/exact, fixed, overrides | `app/api/trips/[id]/expenses/route.ts`, `lib/money.ts` | `tests/logic.test.ts` |
-| Rounding sums exactly | `lib/money.ts` | `splitMinor` and `normalizeExact` assertions |
-| Live balances | `lib/balances.ts` | Unit tests |
-| Analysis with charts and minimal settlement | `lib/analysis.ts`, `lib/settlement.ts`, `components/charts.tsx` | `tests/analysis.test.ts` |
-| Responsive, loading, empty, error states | `app/globals.css`, `components/ui.tsx`, `app/error.tsx` | 390px and 1440px screenshots |
-| Public deployment + repo + README + env example | README, `.env.example` | Live HTTP 200, GitHub HEAD matches local |
+| Requirement                                          | Implementation                                                    | Check                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------- |
+| Trip with name, origin, destination, dates, currency | `app/page.tsx`, `lib/countries.ts`                                | E2E `signup opens the dashboard...`          |
+| Share link / join code, join timestamps              | `app/join/[code]/page.tsx`, `app/api/trips/[id]/members/route.ts` | Live write smoke                             |
+| Join/leave mid-trip                                  | `lib/eligibility.ts`, `app/api/trips/[id]/members/route.ts`       | `tests/logic.test.ts`                        |
+| Admin and Member roles                               | `lib/auth.ts`, `app/api/trips/[id]/**`                            | Server route guards                          |
+| Shared multi-stop route, six modes, stop metadata    | `app/api/trips/[id]/stops/route.ts`, `components/RouteTab.tsx`    | Section 5 checklist in README                |
+| Expenses: categories, equal/exact, fixed, overrides  | `app/api/trips/[id]/expenses/route.ts`, `lib/money.ts`            | `tests/logic.test.ts`                        |
+| Rounding sums exactly                                | `lib/money.ts`                                                    | `splitMinor` and `normalizeExact` assertions |
+| Live balances                                        | `lib/balances.ts`                                                 | Unit tests                                   |
+| Analysis with charts and minimal settlement          | `lib/analysis.ts`, `lib/settlement.ts`, `components/charts.tsx`   | `tests/analysis.test.ts`                     |
+| Responsive, loading, empty, error states             | `app/globals.css`, `components/ui.tsx`, `app/error.tsx`           | 390px and 1440px screenshots                 |
+| Public deployment + repo + README + env example      | README, `.env.example`                                            | Live HTTP 200, GitHub HEAD matches local     |
 
 ## Section 5 edge cases
 
-| Scenario | Evidence |
-|---|---|
-| Joins mid-trip | `tests/logic.test.ts`: late joiner excluded; admin override includes |
-| Leaves early | `tests/logic.test.ts`: early leaver excluded |
-| Partial split | `tests/logic.test.ts`: only selected participants charged |
-| Payer in split | `tests/logic.test.ts`: own share nets to zero |
-| Uneven amounts | `tests/logic.test.ts`: shares sum to total |
-| Circular debts | `tests/logic.test.ts`: greedy settlement removes cycle |
-| Concurrent edits | Row-level server updates + 5s SWR polling |
-| Mid-route stop insertion | `app/api/trips/[id]/stops/route.ts` renumbers positions |
-| Mode change | `mode_to_next` persisted on the from-stop |
+| Scenario                 | Evidence                                                             |
+| ------------------------ | -------------------------------------------------------------------- |
+| Joins mid-trip           | `tests/logic.test.ts`: late joiner excluded; admin override includes |
+| Leaves early             | `tests/logic.test.ts`: early leaver excluded                         |
+| Partial split            | `tests/logic.test.ts`: only selected participants charged            |
+| Payer in split           | `tests/logic.test.ts`: own share nets to zero                        |
+| Uneven amounts           | `tests/logic.test.ts`: shares sum to total                           |
+| Circular debts           | `tests/logic.test.ts`: greedy settlement removes cycle               |
+| Concurrent edits         | Row-level server updates + 5s SWR polling                            |
+| Mid-route stop insertion | `app/api/trips/[id]/stops/route.ts` renumbers positions              |
+| Mode change              | `mode_to_next` persisted on the from-stop                            |
 
 ## Security posture
 

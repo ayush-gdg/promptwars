@@ -12,11 +12,19 @@ export async function PATCH(request: Request, context: Params) {
     const actor = await requireMember(request, id);
     const isSelf = actor.id === memberId;
     const isAdmin = actor.role === 'admin';
-    if (!isSelf && !isAdmin) throw new ApiError('Not allowed to update this member', 403);
-    const trip = await unwrap<Trip>(db().from('trips').select('*').eq('id', id).maybeSingle());
-    if (trip.status !== 'active') throw new ApiError('This trip is closed', 409);
+    if (!isSelf && !isAdmin)
+      throw new ApiError('Not allowed to update this member', 403);
+    const trip = await unwrap<Trip>(
+      db().from('trips').select('*').eq('id', id).maybeSingle(),
+    );
+    if (trip.status !== 'active')
+      throw new ApiError('This trip is closed', 409);
 
-    const body = await json<{ role?: string; left?: boolean; leftDate?: string }>(request);
+    const body = await json<{
+      role?: string;
+      left?: boolean;
+      leftDate?: string;
+    }>(request);
     if (isSelf && body.role !== undefined) {
       throw new ApiError('Only an admin can change roles', 403);
     }
@@ -30,14 +38,24 @@ export async function PATCH(request: Request, context: Params) {
       patch.left_date = null;
       patch.left_at = null;
     }
-    if (Object.keys(patch).length === 0) throw new ApiError('Nothing to update', 400);
+    if (Object.keys(patch).length === 0)
+      throw new ApiError('Nothing to update', 400);
 
-    const { error } = await db().from('members').update(patch).eq('id', memberId).eq('trip_id', id);
+    const { error } = await db()
+      .from('members')
+      .update(patch)
+      .eq('id', memberId)
+      .eq('trip_id', id);
     if (error) throw new Error(error.message);
-    await logActivity(id, actor.id, body.left === true ? 'member_left' : 'member_updated', {
-      memberId,
-      ...patch,
-    });
+    await logActivity(
+      id,
+      actor.id,
+      body.left === true ? 'member_left' : 'member_updated',
+      {
+        memberId,
+        ...patch,
+      },
+    );
     const updated = await unwrap<Member>(
       db().from('members').select('*').eq('id', memberId).maybeSingle(),
     );

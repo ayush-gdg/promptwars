@@ -9,13 +9,24 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
   hint?: string;
 };
 
-export function PasswordField({ label, error, hint, className = '', ...props }: Props) {
+export function PasswordField({
+  label,
+  error,
+  hint,
+  className = '',
+  ...props
+}: Props) {
   const [visible, setVisible] = useState(false);
   const filled = Boolean(props.value) || Boolean(props.defaultValue);
 
   return (
     <div className="block">
-      <div className="m3-field" data-filled={filled} data-label="true" data-icon="false">
+      <div
+        className="m3-field"
+        data-filled={filled}
+        data-label="true"
+        data-icon="false"
+      >
         <span className="field-label-float">{label}</span>
         <input
           className={`field password-field ${className}`}
@@ -31,7 +42,11 @@ export function PasswordField({ label, error, hint, className = '', ...props }: 
           aria-label={visible ? `Hide ${label}` : `Show ${label}`}
           title={visible ? 'Hide password' : 'Show password'}
         >
-          {visible ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+          {visible ? (
+            <EyeOff size={18} strokeWidth={1.75} />
+          ) : (
+            <Eye size={18} strokeWidth={1.75} />
+          )}
         </button>
       </div>
       {error && <span className="field-error">{error}</span>}

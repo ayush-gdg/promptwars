@@ -34,19 +34,22 @@ const context = await browser.newContext({
   hasTouch: true,
   recordVideo: { dir: outDir, size: { width: 390, height: 844 } },
 });
-await context.addInitScript(({ token, account, tripId, memberId, demoToken }) => {
-  localStorage.setItem('tripsplit.session', token);
-  localStorage.setItem('tripsplit.account', JSON.stringify(account));
-  localStorage.setItem('tripsplit.lastName', account.name);
-  localStorage.setItem(`tripsplit.token:${tripId}`, demoToken);
-  localStorage.setItem(`tripsplit.member:${tripId}`, memberId);
-}, {
-  token: accountPayload.token,
-  account: accountPayload.account,
-  tripId: demo.tripId,
-  memberId: admin.id,
-  demoToken: demo.tokens.Aman,
-});
+await context.addInitScript(
+  ({ token, account, tripId, memberId, demoToken }) => {
+    localStorage.setItem('tripsplit.session', token);
+    localStorage.setItem('tripsplit.account', JSON.stringify(account));
+    localStorage.setItem('tripsplit.lastName', account.name);
+    localStorage.setItem(`tripsplit.token:${tripId}`, demoToken);
+    localStorage.setItem(`tripsplit.member:${tripId}`, memberId);
+  },
+  {
+    token: accountPayload.token,
+    account: accountPayload.account,
+    tripId: demo.tripId,
+    memberId: admin.id,
+    demoToken: demo.tokens.Aman,
+  },
+);
 
 const page = await context.newPage();
 
@@ -82,8 +85,13 @@ await caption('TripSplit — plan together, settle simply', 1800);
 await caption('Your trips, expenses and balances in one shared place', 1800);
 
 await page.getByRole('button', { name: /Demo trip/i }).click();
-await page.getByRole('heading', { name: 'Rajasthan Trip' }).waitFor({ timeout: 20_000 });
-await caption('Multi-stop route: Delhi → Jaipur → Ajmer → Pushkar → Udaipur', 2600);
+await page
+  .getByRole('heading', { name: 'Rajasthan Trip' })
+  .waitFor({ timeout: 20_000 });
+await caption(
+  'Multi-stop route: Delhi → Jaipur → Ajmer → Pushkar → Udaipur',
+  2600,
+);
 await page.mouse.wheel(0, 420);
 await page.waitForTimeout(900);
 await caption('A travel mode is set for every leg of the route', 1900);
@@ -104,7 +112,10 @@ await caption('Running balances show who is owed and who owes', 2400);
 
 await page.getByRole('button', { name: 'Settle' }).click();
 await page.waitForTimeout(1600);
-await caption('Category and day-wise analysis, then the shortest settlement', 2600);
+await caption(
+  'Category and day-wise analysis, then the shortest settlement',
+  2600,
+);
 await page.mouse.wheel(0, 700);
 await page.waitForTimeout(1500);
 await caption('Karan pays Aman, Riya pays Aman, Neha pays Aman', 2200);
@@ -116,7 +127,9 @@ await context.close();
 await browser.close();
 const recorded = await video.path();
 renameSync(recorded, target);
-console.log(`Saved ${target} (${Math.round(statSync(target).size / 1024)} KiB)`);
+console.log(
+  `Saved ${target} (${Math.round(statSync(target).size / 1024)} KiB)`,
+);
 
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

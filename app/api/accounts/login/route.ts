@@ -1,4 +1,9 @@
-import { membershipsForUser, newSessionToken, normalizeUsername, verifyPassword } from '@/lib/accounts';
+import {
+  membershipsForUser,
+  newSessionToken,
+  normalizeUsername,
+  verifyPassword,
+} from '@/lib/accounts';
 import { ApiError, handle, json, ok } from '@/lib/http';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { db } from '@/lib/supabase/server';
@@ -28,7 +33,9 @@ export async function POST(request: Request) {
     }
 
     const token = newSessionToken();
-    const { error } = await db().from('sessions').insert({ token, user_id: user.id });
+    const { error } = await db()
+      .from('sessions')
+      .insert({ token, user_id: user.id });
     if (error) throw new Error(error.message);
 
     const memberships = await membershipsForUser(user.id);

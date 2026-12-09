@@ -2,7 +2,13 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { CircleCheck, Home, Receipt, Route as RouteIcon, Wallet } from 'lucide-react';
+import {
+  CircleCheck,
+  Home,
+  Receipt,
+  Route as RouteIcon,
+  Wallet,
+} from 'lucide-react';
 
 export type TripTab = 'route' | 'expenses' | 'balances' | 'settle';
 
@@ -29,7 +35,13 @@ export function TripNav({
 
   return (
     <nav className="nav-pill trip-pill" aria-label="Trip sections">
-      <button type="button" className="nav-pill-btn" onClick={onHome} aria-label="Dashboard" title="Dashboard">
+      <button
+        type="button"
+        className="nav-pill-btn"
+        onClick={onHome}
+        aria-label="Dashboard"
+        title="Dashboard"
+      >
         <Home size={20} strokeWidth={1.75} />
       </button>
       {ITEMS.map(({ key, label, icon: Icon }) => (

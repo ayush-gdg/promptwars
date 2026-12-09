@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+coverage
+test-results
+playwright-report
+package-lock.json
+public/screenshots
+public/demo
+*.txt
+next-env.d.ts

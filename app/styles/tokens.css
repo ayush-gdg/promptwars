@@ -1,0 +1,176 @@
+/* -------------------------------------------------------------------------
+   Material 3 colour roles (fixed tonal palette). Legacy aliases (--paper,
+   --ink, --signal...) stay so existing components keep working.
+   ------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Teal Ocean palette: #062C30 · #0B6B6E · #0FA3A8 · #2ED4C7 · #82ECE4 · #D9FAF6 */
+  /* Light theme uses the same teal canvas as the login screen, with light text. */
+  --md-sys-color-primary: #0b5a78;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #a9e4f7;
+  --md-sys-color-on-primary-container: #083043;
+
+  --md-sys-color-secondary: #2e8fb2;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #cff2fb;
+  --md-sys-color-on-secondary-container: #083043;
+
+  --md-sys-color-tertiary: #1e6c87;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #d6f3fc;
+  --md-sys-color-on-tertiary-container: #083043;
+
+  --md-sys-color-error: #b3261e;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #f9dedc;
+  --md-sys-color-on-error-container: #410e0b;
+
+  --md-sys-color-surface: #eaf9fe;
+  --md-sys-color-surface-container-low: #ddf4fb;
+  --md-sys-color-surface-container: #cdedf8;
+  --md-sys-color-surface-container-high: #bde5f4;
+  --md-sys-color-surface-container-highest: #adddf0;
+  --md-sys-color-on-surface: #083043;
+  --md-sys-color-on-surface-variant: #3d6575;
+  --md-sys-color-outline: #7fa6b5;
+  --md-sys-color-outline-variant: #b9d9e6;
+
+  --md-sys-color-inverse-surface: #083043;
+  --md-sys-color-inverse-on-surface: #eaf9fe;
+
+  --gate-background: linear-gradient(
+    160deg,
+    #d6f3fc 0%,
+    #a9e4f7 55%,
+    #6cbbd8 100%
+  );
+  --app-background: var(--gate-background);
+
+  --md-sys-shape-corner-small: 4px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 999px;
+
+  --md-sys-elevation-1:
+    0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
+  --md-sys-elevation-2:
+    0 2px 6px 2px rgba(0, 0, 0, 0.15), 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  /* Legacy aliases used by existing component styles */
+  --paper: var(--md-sys-color-surface);
+  --paper-2: var(--md-sys-color-surface-container);
+  --ink: var(--md-sys-color-on-surface);
+  --muted: var(--md-sys-color-on-surface-variant);
+  --rule: var(--md-sys-color-outline-variant);
+  --signal: var(--md-sys-color-primary);
+  --ochre: var(--md-sys-color-tertiary);
+  --sage: var(--md-sys-color-tertiary);
+  --cobalt: var(--md-sys-color-secondary);
+}
+
+/* Material 3 dark scheme. Follows the OS unless the user picks a theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --md-sys-color-primary: #82ece4;
+    --md-sys-color-on-primary: #062c30;
+    --md-sys-color-primary-container: #0b6b6e;
+    --md-sys-color-on-primary-container: #d9faf6;
+    --md-sys-color-secondary: #2ed4c7;
+    --md-sys-color-on-secondary: #062c30;
+    --md-sys-color-secondary-container: #0fa3a8;
+    --md-sys-color-on-secondary-container: #062c30;
+    --md-sys-color-tertiary: #d9faf6;
+    --md-sys-color-on-tertiary: #062c30;
+    --md-sys-color-tertiary-container: #2ed4c7;
+    --md-sys-color-on-tertiary-container: #062c30;
+    --md-sys-color-error: #f2b8b5;
+    --md-sys-color-on-error: #601a15;
+    --md-sys-color-error-container: #8c1d18;
+    --md-sys-color-on-error-container: #f9dedc;
+    --md-sys-color-surface: #000000;
+    --md-sys-color-surface-container-low: #062c30;
+    --md-sys-color-surface-container: #0a3a3e;
+    --md-sys-color-surface-container-high: #0e4e52;
+    --md-sys-color-surface-container-highest: #125c60;
+    --md-sys-color-on-surface: #d9faf6;
+    --md-sys-color-on-surface-variant: #a9d0ce;
+    --md-sys-color-outline: #6ba8a6;
+    --md-sys-color-outline-variant: #2b5558;
+    --md-sys-color-inverse-surface: #d9faf6;
+    --md-sys-color-inverse-on-surface: #062c30;
+    /* OLED black canvas in dark theme; surfaces stay elevated above it. */
+    --gate-background: #000000;
+    --app-background: #000000;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --md-sys-color-primary: #82ece4;
+  --md-sys-color-on-primary: #062c30;
+  --md-sys-color-primary-container: #0b6b6e;
+  --md-sys-color-on-primary-container: #d9faf6;
+  --md-sys-color-secondary: #2ed4c7;
+  --md-sys-color-on-secondary: #062c30;
+  --md-sys-color-secondary-container: #0fa3a8;
+  --md-sys-color-on-secondary-container: #062c30;
+  --md-sys-color-tertiary: #d9faf6;
+  --md-sys-color-on-tertiary: #062c30;
+  --md-sys-color-tertiary-container: #2ed4c7;
+  --md-sys-color-on-tertiary-container: #062c30;
+  --md-sys-color-error: #f2b8b5;
+  --md-sys-color-on-error: #601a15;
+  --md-sys-color-error-container: #8c1d18;
+  --md-sys-color-on-error-container: #f9dedc;
+  --md-sys-color-surface: #000000;
+  --md-sys-color-surface-container-low: #062c30;
+  --md-sys-color-surface-container: #0a3a3e;
+  --md-sys-color-surface-container-high: #0e4e52;
+  --md-sys-color-surface-container-highest: #125c60;
+  --md-sys-color-on-surface: #d9faf6;
+  --md-sys-color-on-surface-variant: #a9d0ce;
+  --md-sys-color-outline: #6ba8a6;
+  --md-sys-color-outline-variant: #2b5558;
+  --md-sys-color-inverse-surface: #d9faf6;
+  --md-sys-color-inverse-on-surface: #062c30;
+  /* OLED black canvas in dark theme; surfaces stay elevated above it. */
+  --gate-background: #000000;
+  --app-background: #000000;
+}
+
+@theme {
+  --color-primary: var(--md-sys-color-primary);
+  --color-on-primary: var(--md-sys-color-on-primary);
+  --color-primary-container: var(--md-sys-color-primary-container);
+  --color-on-primary-container: var(--md-sys-color-on-primary-container);
+  --color-secondary: var(--md-sys-color-secondary);
+  --color-secondary-container: var(--md-sys-color-secondary-container);
+  --color-on-secondary-container: var(--md-sys-color-on-secondary-container);
+  --color-tertiary: var(--md-sys-color-tertiary);
+  --color-error: var(--md-sys-color-error);
+  --color-error-container: var(--md-sys-color-error-container);
+  --color-on-error-container: var(--md-sys-color-on-error-container);
+  --color-surface: var(--md-sys-color-surface);
+  --color-surface-container: var(--md-sys-color-surface-container);
+  --color-surface-container-high: var(--md-sys-color-surface-container-high);
+  --color-on-surface: var(--md-sys-color-on-surface);
+  --color-on-surface-variant: var(--md-sys-color-on-surface-variant);
+  --color-outline: var(--md-sys-color-outline);
+  --color-outline-variant: var(--md-sys-color-outline-variant);
+
+  /* Compatibility with classes already used in components */
+  --color-paper: var(--md-sys-color-surface);
+  --color-paper-2: var(--md-sys-color-surface-container);
+  --color-ink: var(--md-sys-color-on-surface);
+  --color-muted: var(--md-sys-color-on-surface-variant);
+  --color-rule: var(--md-sys-color-outline-variant);
+  --color-signal: var(--md-sys-color-primary);
+
+  --font-display: var(--font-roboto), system-ui, sans-serif;
+  --font-body: var(--font-roboto), system-ui, sans-serif;
+  --font-numbers: var(--font-roboto-mono), ui-monospace, monospace;
+}

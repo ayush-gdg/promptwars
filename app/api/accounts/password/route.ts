@@ -15,9 +15,11 @@ export async function POST(request: Request) {
     const newPassword = body.newPassword ?? '';
 
     const fields: Record<string, string> = {};
-    if (!currentPassword) fields.currentPassword = 'Enter your current password';
+    if (!currentPassword)
+      fields.currentPassword = 'Enter your current password';
     if (newPassword.length < 6) fields.newPassword = 'At least 6 characters';
-    if (Object.keys(fields).length) throw new ApiError('Please check the form', 400, fields);
+    if (Object.keys(fields).length)
+      throw new ApiError('Please check the form', 400, fields);
 
     const { data: account } = await db()
       .from('users')

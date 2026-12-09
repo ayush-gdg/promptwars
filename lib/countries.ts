@@ -12,9 +12,28 @@ export type Country = {
 
 // Currencies whose minor-unit exponent is not 2.
 const SPECIAL_DIGITS: Record<string, number> = {
-  JPY: 0, KRW: 0, VND: 0, CLP: 0, ISK: 0, PYG: 0, RWF: 0, UGX: 0,
-  KMF: 0, DJF: 0, GNF: 0, BIF: 0, XAF: 0, XOF: 0, XPF: 0,
-  KWD: 3, BHD: 3, OMR: 3, TND: 3, JOD: 3, IQD: 3, LYD: 3,
+  JPY: 0,
+  KRW: 0,
+  VND: 0,
+  CLP: 0,
+  ISK: 0,
+  PYG: 0,
+  RWF: 0,
+  UGX: 0,
+  KMF: 0,
+  DJF: 0,
+  GNF: 0,
+  BIF: 0,
+  XAF: 0,
+  XOF: 0,
+  XPF: 0,
+  KWD: 3,
+  BHD: 3,
+  OMR: 3,
+  TND: 3,
+  JOD: 3,
+  IQD: 3,
+  LYD: 3,
 };
 
 export function minorDigits(currency: string): number {
@@ -150,7 +169,9 @@ export const COUNTRIES: Country[] = RAW.map(([code, name, currency]) => ({
 
 const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]));
 
-export function findCountry(code: string | null | undefined): Country | undefined {
+export function findCountry(
+  code: string | null | undefined,
+): Country | undefined {
   if (!code) return undefined;
   return BY_CODE.get(code.toUpperCase());
 }

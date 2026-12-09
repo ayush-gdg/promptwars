@@ -16,15 +16,21 @@ export default function GlobalError({
 
   return (
     <main className="gate-shell">
-      <div className="m3-card !min-h-0 !p-6 !w-[min(420px,100%)]">
+      <div className="m3-card !min-h-0 !w-[min(420px,100%)] !p-6">
         <div className="stamp">SOMETHING WENT WRONG</div>
-        <h1 className="display text-3xl mt-2 mb-3">This screen couldn&apos;t load</h1>
-        <p className="text-sm text-muted mb-6">
+        <h1 className="display mt-2 mb-3 text-3xl">
+          This screen couldn&apos;t load
+        </h1>
+        <p className="text-muted mb-6 text-sm">
           Your trips are safe. Try again, or return to the dashboard.
         </p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn" onClick={reset}>Try again</button>
-          <Link href="/" className="btn btn-outline">Dashboard</Link>
+          <button type="button" className="btn" onClick={reset}>
+            Try again
+          </button>
+          <Link href="/" className="btn btn-outline">
+            Dashboard
+          </Link>
         </div>
       </div>
     </main>

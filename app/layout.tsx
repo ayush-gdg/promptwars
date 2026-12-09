@@ -21,14 +21,21 @@ const numbers = Roboto_Mono({
 
 export const metadata: Metadata = {
   title: 'TripSplit — plan together, settle simply',
-  description: 'A collaborative group trip planner with multi-stop routes, shared expenses and fair settlement.',
+  description:
+    'A collaborative group trip planner with multi-stop routes, shared expenses and fair settlement.',
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const headerList = await headers();
   const nonce = headerList.get('x-nonce') ?? '';
   return (
-    <html lang="en" className={`${body.variable} ${numbers.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${body.variable} ${numbers.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           nonce={nonce}
@@ -37,7 +44,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           }}
         />
       </head>
-      <body><SWRProvider>{children}</SWRProvider></body>
+      <body>
+        <SWRProvider>{children}</SWRProvider>
+      </body>
     </html>
   );
 }

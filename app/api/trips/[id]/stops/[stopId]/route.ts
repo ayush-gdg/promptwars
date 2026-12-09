@@ -29,12 +29,19 @@ export async function PATCH(request: Request, context: Params) {
     const patch: Record<string, unknown> = {};
     if (body.name?.trim()) patch.name = body.name.trim();
     if (body.arrivalAt !== undefined) patch.arrival_at = body.arrivalAt || null;
-    if (body.departureAt !== undefined) patch.departure_at = body.departureAt || null;
-    if (body.stayDuration !== undefined) patch.stay_duration = body.stayDuration || null;
+    if (body.departureAt !== undefined)
+      patch.departure_at = body.departureAt || null;
+    if (body.stayDuration !== undefined)
+      patch.stay_duration = body.stayDuration || null;
     if (body.notes !== undefined) patch.notes = body.notes || null;
-    if (body.modeToNext !== undefined) patch.mode_to_next = body.modeToNext || null;
+    if (body.modeToNext !== undefined)
+      patch.mode_to_next = body.modeToNext || null;
 
-    const { data: allData } = await db().from('stops').select('*').eq('trip_id', id).order('position');
+    const { data: allData } = await db()
+      .from('stops')
+      .select('*')
+      .eq('trip_id', id)
+      .order('position');
     const stops = (allData ?? []) as Stop[];
     const target = stops.find((s) => s.id === stopId);
     if (!target) throw new ApiError('Stop not found', 404);
@@ -45,17 +52,30 @@ export async function PATCH(request: Request, context: Params) {
       reordered.splice(index, 0, target);
       for (let i = 0; i < reordered.length; i += 1) {
         if (reordered[i].position !== i) {
-          await db().from('stops').update({ position: i }).eq('id', reordered[i].id);
+          await db()
+            .from('stops')
+            .update({ position: i })
+            .eq('id', reordered[i].id);
         }
       }
     }
 
     if (Object.keys(patch).length > 0) {
-      const { error } = await db().from('stops').update(patch).eq('id', stopId).eq('trip_id', id);
+      const { error } = await db()
+        .from('stops')
+        .update(patch)
+        .eq('id', stopId)
+        .eq('trip_id', id);
       if (error) throw new Error(error.message);
     }
-    await logActivity(id, member.id, 'stop_updated', { name: patch.name ?? target.name });
-    const { data: updated } = await db().from('stops').select('*').eq('id', stopId).single();
+    await logActivity(id, member.id, 'stop_updated', {
+      name: patch.name ?? target.name,
+    });
+    const { data: updated } = await db()
+      .from('stops')
+      .select('*')
+      .eq('id', stopId)
+      .single();
     return ok(updated);
   });
 }
@@ -63,11 +83,22 @@ export async function PATCH(request: Request, context: Params) {
 export async function DELETE(_request: Request, context: Params) {
   return handle(async () => {
     const { id, stopId } = await context.params;
-    const { error } = await db().from('stops').delete().eq('id', stopId).eq('trip_id', id);
+    const { error } = await db()
+      .from('stops')
+      .delete()
+      .eq('id', stopId)
+      .eq('trip_id', id);
     if (error) throw new Error(error.message);
-    const { data } = await db().from('stops').select('id').eq('trip_id', id).order('position');
+    const { data } = await db()
+      .from('stops')
+      .select('id')
+      .eq('trip_id', id)
+      .order('position');
     for (let i = 0; i < (data ?? []).length; i += 1) {
-      await db().from('stops').update({ position: i }).eq('id', (data as Array<{ id: string }>)[i].id);
+      await db()
+        .from('stops')
+        .update({ position: i })
+        .eq('id', (data as Array<{ id: string }>)[i].id);
     }
     return ok({ deleted: true });
   });

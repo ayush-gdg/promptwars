@@ -18,15 +18,59 @@ import {
 import { api } from '@/lib/client';
 import { DateTimeField } from './DateField';
 import type { Stop, TravelMode, Trip } from '@/lib/types';
-import { Button, ConfirmDialog, EmptyState, Field, SelectField, Sheet, TextArea, useToast } from './ui';
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Field,
+  SelectField,
+  Sheet,
+  TextArea,
+  useToast,
+} from './ui';
 
-const MODES: Array<{ value: TravelMode; label: string; icon: typeof Car; line: string }> = [
-  { value: 'train', label: 'Train', icon: TrainFront, line: '4px double var(--md-sys-color-primary)' },
-  { value: 'car', label: 'Car / Cab', icon: Car, line: '3px dashed var(--md-sys-color-primary)' },
-  { value: 'bus', label: 'Bus', icon: Bus, line: '4px solid var(--md-sys-color-primary)' },
-  { value: 'flight', label: 'Flight', icon: Plane, line: '3px solid var(--md-sys-color-secondary)' },
-  { value: 'bike', label: 'Bike', icon: Bike, line: '3px dashed var(--md-sys-color-tertiary)' },
-  { value: 'walk', label: 'Walk', icon: Footprints, line: '3px dotted var(--md-sys-color-outline)' },
+const MODES: Array<{
+  value: TravelMode;
+  label: string;
+  icon: typeof Car;
+  line: string;
+}> = [
+  {
+    value: 'train',
+    label: 'Train',
+    icon: TrainFront,
+    line: '4px double var(--md-sys-color-primary)',
+  },
+  {
+    value: 'car',
+    label: 'Car / Cab',
+    icon: Car,
+    line: '3px dashed var(--md-sys-color-primary)',
+  },
+  {
+    value: 'bus',
+    label: 'Bus',
+    icon: Bus,
+    line: '4px solid var(--md-sys-color-primary)',
+  },
+  {
+    value: 'flight',
+    label: 'Flight',
+    icon: Plane,
+    line: '3px solid var(--md-sys-color-secondary)',
+  },
+  {
+    value: 'bike',
+    label: 'Bike',
+    icon: Bike,
+    line: '3px dashed var(--md-sys-color-tertiary)',
+  },
+  {
+    value: 'walk',
+    label: 'Walk',
+    icon: Footprints,
+    line: '3px dotted var(--md-sys-color-outline)',
+  },
 ];
 
 type FormState = {
@@ -54,7 +98,12 @@ function durationLabel(arrivalAt: string, departureAt: string): string | null {
   if (!arrivalAt || !departureAt) return null;
   const start = new Date(arrivalAt);
   const end = new Date(departureAt);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return null;
+  if (
+    Number.isNaN(start.getTime()) ||
+    Number.isNaN(end.getTime()) ||
+    end <= start
+  )
+    return null;
   const minutes = Math.round((end.getTime() - start.getTime()) / 60000);
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
@@ -74,7 +123,15 @@ function toInput(value: string | null): string {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
-export function RouteTab({ trip, stops, refresh }: { trip: Trip; stops: Stop[]; refresh: () => void }) {
+export function RouteTab({
+  trip,
+  stops,
+  refresh,
+}: {
+  trip: Trip;
+  stops: Stop[];
+  refresh: () => void;
+}) {
   const toast = useToast();
   const [editing, setEditing] = useState<Stop | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Stop | null>(null);
@@ -86,7 +143,10 @@ export function RouteTab({ trip, stops, refresh }: { trip: Trip; stops: Stop[]; 
     if (stops.length < 2) return null;
     const origin = encodeURIComponent(stops[0].name);
     const destination = encodeURIComponent(stops[stops.length - 1].name);
-    const waypoints = stops.slice(1, -1).map((s) => encodeURIComponent(s.name)).join('|');
+    const waypoints = stops
+      .slice(1, -1)
+      .map((s) => encodeURIComponent(s.name))
+      .join('|');
     return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}${
       waypoints ? `&waypoints=${waypoints}` : ''
     }&travelmode=driving`;
@@ -95,7 +155,10 @@ export function RouteTab({ trip, stops, refresh }: { trip: Trip; stops: Stop[]; 
   const openAdd = () => {
     setEditing(null);
     // Keep the seeded destination as the last entry: new stops go before it.
-    setForm({ ...emptyForm, position: stops.length >= 2 ? stops.length - 1 : stops.length });
+    setForm({
+      ...emptyForm,
+      position: stops.length >= 2 ? stops.length - 1 : stops.length,
+    });
     setSheetOpen(true);
   };
   const openEdit = (stop: Stop) => {
@@ -130,17 +193,29 @@ export function RouteTab({ trip, stops, refresh }: { trip: Trip; stops: Stop[]; 
       const payload = {
         name: form.name,
         position: form.position,
-        arrivalAt: form.arrivalAt ? new Date(form.arrivalAt).toISOString() : null,
-        departureAt: form.departureAt ? new Date(form.departureAt).toISOString() : null,
+        arrivalAt: form.arrivalAt
+          ? new Date(form.arrivalAt).toISOString()
+          : null,
+        departureAt: form.departureAt
+          ? new Date(form.departureAt).toISOString()
+          : null,
         stayDuration: form.stayDuration || null,
         notes: form.notes || null,
         modeToNext: form.modeToNext || null,
       };
       if (editing) {
-        await api(`/api/trips/${trip.id}/stops/${editing.id}`, { method: 'PATCH', body: JSON.stringify(payload) }, trip.id);
+        await api(
+          `/api/trips/${trip.id}/stops/${editing.id}`,
+          { method: 'PATCH', body: JSON.stringify(payload) },
+          trip.id,
+        );
         toast('Stop updated');
       } else {
-        await api(`/api/trips/${trip.id}/stops`, { method: 'POST', body: JSON.stringify(payload) }, trip.id);
+        await api(
+          `/api/trips/${trip.id}/stops`,
+          { method: 'POST', body: JSON.stringify(payload) },
+          trip.id,
+        );
         toast('Stop added for everyone');
       }
       setEditing(null);
@@ -155,7 +230,11 @@ export function RouteTab({ trip, stops, refresh }: { trip: Trip; stops: Stop[]; 
 
   const remove = async (stop: Stop) => {
     try {
-      await api(`/api/trips/${trip.id}/stops/${stop.id}`, { method: 'DELETE' }, trip.id);
+      await api(
+        `/api/trips/${trip.id}/stops/${stop.id}`,
+        { method: 'DELETE' },
+        trip.id,
+      );
       toast('Stop removed');
       refresh();
     } catch (error) {
@@ -167,7 +246,10 @@ export function RouteTab({ trip, stops, refresh }: { trip: Trip; stops: Stop[]; 
     try {
       await api(
         `/api/trips/${trip.id}/stops/${stop.id}`,
-        { method: 'PATCH', body: JSON.stringify({ position: stop.position + delta }) },
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ position: stop.position + delta }),
+        },
         trip.id,
       );
       refresh();
@@ -192,59 +274,113 @@ export function RouteTab({ trip, stops, refresh }: { trip: Trip; stops: Stop[]; 
       </div>
 
       {stops.length === 0 ? (
-        <EmptyState title="No stops yet" action={<Button onClick={openAdd}>Add the first stop</Button>}>
-          Build the route one station at a time. Every traveller sees the same itinerary.
+        <EmptyState
+          title="No stops yet"
+          action={<Button onClick={openAdd}>Add the first stop</Button>}
+        >
+          Build the route one station at a time. Every traveller sees the same
+          itinerary.
         </EmptyState>
       ) : (
-        <ol className="list-none m-0 p-0">
+        <ol className="m-0 list-none p-0">
           {stops.map((stop, index) => {
             const mode = MODES.find((m) => m.value === stop.mode_to_next);
             const ModeIcon = mode?.icon;
             return (
               <li key={stop.id}>
-                <div className="relative pl-9 pb-6 row-in">
+                <div className="row-in relative pb-6 pl-9">
                   {index < stops.length - 1 && (
                     <span
-                      className="absolute left-[7px] top-4 bottom-[-12px]"
-                      style={{ borderLeft: mode?.line ?? '2px dashed var(--md-sys-color-outline-variant)' }}
+                      className="absolute top-4 bottom-[-12px] left-[7px]"
+                      style={{
+                        borderLeft:
+                          mode?.line ??
+                          '2px dashed var(--md-sys-color-outline-variant)',
+                      }}
                       aria-hidden="true"
                     />
                   )}
                   <span
-                    className="absolute left-0 top-[3px] num flex items-center justify-center"
+                    className="num absolute top-[3px] left-0 flex items-center justify-center"
                     style={{
                       width: 16,
                       height: 16,
                       borderRadius: '50%',
-                      background: index === 0 || index === stops.length - 1 ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-surface)',
+                      background:
+                        index === 0 || index === stops.length - 1
+                          ? 'var(--md-sys-color-primary)'
+                          : 'var(--md-sys-color-surface)',
                       border: '2px solid var(--md-sys-color-primary)',
-                      color: index === 0 || index === stops.length - 1 ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-primary)',
+                      color:
+                        index === 0 || index === stops.length - 1
+                          ? 'var(--md-sys-color-on-primary)'
+                          : 'var(--md-sys-color-primary)',
                       fontSize: 8,
                     }}
                   >
                     {index + 1}
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="display text-2xl m-0">{stop.name}</h3>
-                    <span className="tag">{stop.position === 0 ? 'origin' : stop.position === stops.length - 1 ? 'destination' : 'stop'}</span>
-                    <div className="flex gap-1 ml-auto">
-                      <button className="btn btn-outline btn-icon" onClick={() => move(stop, -1)} disabled={index === 0} aria-label="Move up"><ArrowUp size={14} /></button>
-                      <button className="btn btn-outline btn-icon" onClick={() => move(stop, 1)} disabled={index === stops.length - 1} aria-label="Move down"><ArrowDown size={14} /></button>
-                      <button className="btn btn-outline btn-icon" onClick={() => openEdit(stop)} aria-label="Edit stop"><Pencil size={14} /></button>
-                      <button className="btn btn-outline btn-icon" onClick={() => setPendingDelete(stop)} aria-label="Delete stop"><Trash2 size={14} /></button>
+                    <h3 className="display m-0 text-2xl">{stop.name}</h3>
+                    <span className="tag">
+                      {stop.position === 0
+                        ? 'origin'
+                        : stop.position === stops.length - 1
+                          ? 'destination'
+                          : 'stop'}
+                    </span>
+                    <div className="ml-auto flex gap-1">
+                      <button
+                        className="btn btn-outline btn-icon"
+                        onClick={() => move(stop, -1)}
+                        disabled={index === 0}
+                        aria-label="Move up"
+                      >
+                        <ArrowUp size={14} />
+                      </button>
+                      <button
+                        className="btn btn-outline btn-icon"
+                        onClick={() => move(stop, 1)}
+                        disabled={index === stops.length - 1}
+                        aria-label="Move down"
+                      >
+                        <ArrowDown size={14} />
+                      </button>
+                      <button
+                        className="btn btn-outline btn-icon"
+                        onClick={() => openEdit(stop)}
+                        aria-label="Edit stop"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        className="btn btn-outline btn-icon"
+                        onClick={() => setPendingDelete(stop)}
+                        aria-label="Delete stop"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
                   </div>
-                  {(stop.arrival_at || stop.departure_at || stop.stay_duration) && (
+                  {(stop.arrival_at ||
+                    stop.departure_at ||
+                    stop.stay_duration) && (
                     <div className="stamp mt-2">
-                      {stop.arrival_at ? `arrive ${new Date(stop.arrival_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}
-                      {stop.departure_at ? ` · depart ${new Date(stop.departure_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}
+                      {stop.arrival_at
+                        ? `arrive ${new Date(stop.arrival_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`
+                        : ''}
+                      {stop.departure_at
+                        ? ` · depart ${new Date(stop.departure_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`
+                        : ''}
                       {stop.stay_duration ? ` · ${stop.stay_duration}` : ''}
                     </div>
                   )}
-                  {stop.notes && <p className="text-sm text-muted mt-1 mb-0">{stop.notes}</p>}
+                  {stop.notes && (
+                    <p className="text-muted mt-1 mb-0 text-sm">{stop.notes}</p>
+                  )}
                 </div>
                 {index < stops.length - 1 && (
-                  <div className="pl-9 pb-5">
+                  <div className="pb-5 pl-9">
                     {mode && ModeIcon ? (
                       <span className="tag tag-active">
                         <ModeIcon size={12} /> {mode.label}
@@ -263,7 +399,11 @@ export function RouteTab({ trip, stops, refresh }: { trip: Trip; stops: Stop[]; 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title="Delete stop?"
-        message={pendingDelete ? `Remove “${pendingDelete.name}” from the route? Everyone sees the updated itinerary.` : ''}
+        message={
+          pendingDelete
+            ? `Remove “${pendingDelete.name}” from the route? Everyone sees the updated itinerary.`
+            : ''
+        }
         confirmLabel="Delete stop"
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
@@ -273,13 +413,29 @@ export function RouteTab({ trip, stops, refresh }: { trip: Trip; stops: Stop[]; 
         }}
       />
 
-      <Sheet open={sheetOpen} onClose={() => { setEditing(null); setSheetOpen(false); setForm(emptyForm); }} title={editing ? 'Edit stop' : 'New stop'} closeButton={false}>
+      <Sheet
+        open={sheetOpen}
+        onClose={() => {
+          setEditing(null);
+          setSheetOpen(false);
+          setForm(emptyForm);
+        }}
+        title={editing ? 'Edit stop' : 'New stop'}
+        closeButton={false}
+      >
         <div className="space-y-4">
-          <Field label="Stop name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Ajmer" />
+          <Field
+            label="Stop name"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder="e.g. Ajmer"
+          />
           <SelectField
             label={editing ? 'Position in route' : 'Insert before'}
             value={form.position}
-            onChange={(e) => setForm({ ...form, position: Number(e.target.value) })}
+            onChange={(e) =>
+              setForm({ ...form, position: Number(e.target.value) })
+            }
           >
             {stops.map((stop, index) => (
               <option key={stop.id} value={index}>
@@ -289,25 +445,60 @@ export function RouteTab({ trip, stops, refresh }: { trip: Trip; stops: Stop[]; 
             {!editing && <option value={stops.length}>At the end</option>}
             {editing && <option value={stops.length - 1}>Last</option>}
           </SelectField>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DateTimeField label="Arrival" value={form.arrivalAt} onChange={(next) => setTime('arrivalAt', next)} />
-            <DateTimeField label="Departure" value={form.departureAt} onChange={(next) => setTime('departureAt', next)} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <DateTimeField
+              label="Arrival"
+              value={form.arrivalAt}
+              onChange={(next) => setTime('arrivalAt', next)}
+            />
+            <DateTimeField
+              label="Departure"
+              value={form.departureAt}
+              onChange={(next) => setTime('departureAt', next)}
+            />
           </div>
-          <Field label="Duration of stay" value={form.stayDuration} onChange={(e) => setForm({ ...form, stayDuration: e.target.value })} placeholder="2 nights" />
+          <Field
+            label="Duration of stay"
+            value={form.stayDuration}
+            onChange={(e) => setForm({ ...form, stayDuration: e.target.value })}
+            placeholder="2 nights"
+          />
           <SelectField
             label="Travel mode to next stop"
             value={form.modeToNext}
-            onChange={(e) => setForm({ ...form, modeToNext: e.target.value as TravelMode | '' })}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                modeToNext: e.target.value as TravelMode | '',
+              })
+            }
           >
             <option value="">No next stop / unset</option>
             {MODES.map((mode) => (
-              <option key={mode.value} value={mode.value}>{mode.label}</option>
+              <option key={mode.value} value={mode.value}>
+                {mode.label}
+              </option>
             ))}
           </SelectField>
-          <TextArea label="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-          <div className="flex gap-2 justify-end pt-2">
-            <Button variant="outline" onClick={() => { setEditing(null); setSheetOpen(false); setForm(emptyForm); }}>Cancel</Button>
-            <Button onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save stop'}</Button>
+          <TextArea
+            label="Notes"
+            value={form.notes}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditing(null);
+                setSheetOpen(false);
+                setForm(emptyForm);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={save} disabled={busy}>
+              {busy ? 'Saving…' : 'Save stop'}
+            </Button>
           </div>
         </div>
       </Sheet>
