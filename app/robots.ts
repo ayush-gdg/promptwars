@@ -1,12 +1,15 @@
+import { headers } from 'next/headers';
 import type { MetadataRoute } from 'next';
 
-const vercelUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : undefined;
-const baseUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? vercelUrl ?? 'http://localhost:3000';
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const headerList = await headers();
+  const host =
+    headerList.get('x-forwarded-host') ??
+    headerList.get('host') ??
+    'localhost:3000';
+  const protocol = headerList.get('x-forwarded-proto') ?? 'https';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? `${protocol}://${host}`;
 
-export default function robots(): MetadataRoute.Robots {
   return {
     rules: [{ userAgent: '*', allow: '/' }],
     sitemap: `${baseUrl}/sitemap.xml`,
