@@ -15,6 +15,7 @@ import {
 } from '@/lib/client';
 import type { TripSnapshot } from '@/lib/types';
 import { DotMatrixText } from './DotMatrixText';
+import { SakuraRain } from './SakuraRain';
 import { ThemeToggle } from './ThemeToggle';
 
 type Mode = 'signup' | 'login';
@@ -127,6 +128,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
 
   return (
     <main className="gate-shell">
+      <SakuraRain />
       <div className="gate-card">
         <div className="auth-head">
           <span className="gate-mark" aria-hidden="true">

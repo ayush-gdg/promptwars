@@ -801,6 +801,32 @@ select.field { appearance: none; cursor: pointer; padding-right: 40px; }
 .theme-toggle:hover,
 .icon-action:hover { color: var(--md-sys-color-primary); background: transparent; }
 
+/* Sakura rain on the auth screens only. */
+.sakura-rain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sakura-petal {
+  position: absolute;
+  top: -8vh;
+  border-radius: 80% 20% 70% 30% / 30% 70% 30% 70%;
+  background: linear-gradient(135deg, #ffd9e8 0%, #f5a6c6 60%, #ef8fb7 100%);
+  opacity: 0;
+  animation-name: sakura-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  box-shadow: 0 0 6px rgba(245, 166, 198, 0.35);
+}
+@keyframes sakura-fall {
+  0% { transform: translate3d(0, -8vh, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: 0.75; }
+  85% { opacity: 0.55; }
+  100% { transform: translate3d(var(--sakura-drift), 110vh, 0) rotate(420deg); opacity: 0; }
+}
+
 /* First-load sign-in screen: one centered column on every screen size. */
 .gate-shell {
   min-height: 100dvh;
@@ -846,6 +872,7 @@ select.field { appearance: none; cursor: pointer; padding-right: 40px; }
 }
 .gate-card {
   position: relative;
+  z-index: 1;
   width: min(420px, 100%);
   display: flex;
   flex-direction: column;

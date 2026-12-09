@@ -813,6 +813,42 @@ G. LOW - EXTRAS: confirm every README extra works on the deployed site.
 H. ACCEPTANCE: live URLs in README; RLS locked; CI green with coverage;
    Lighthouse >=98/100; submission before 8 DEC 21:00 IST.
 
+--------------------------------------------------------------------------------
+22. PLAN FOR 100/100 CODE QUALITY
+--------------------------------------------------------------------------------
+
+Current: 90/100. Target: 100/100. Do not change app behaviour; this is a
+maintainability pass only. Verify with the same screenshots and E2E after each step.
+
+   1. Commit the pending sakura work first (app/globals.css,
+      components/AuthScreen.tsx, components/SakuraRain.tsx) so the baseline is
+      clean.
+   2. Delete dead code: components/NameGate.tsx is no longer imported. Remove
+      it and any CSS classes used only by it, after confirming no references.
+   3. Split app/globals.css (~41 KB) into explicit, ordered imports:
+        app/styles/tokens.css      - colour roles, shape, elevation, keyframes
+        app/styles/base.css        - reset, body, typography, focus
+        app/styles/components.css  - buttons, fields, cards, chips, navigation
+        app/styles/animations.css  - sakura, theme reveal, ripple, shimmer
+        app/styles/responsive.css  - media-query overrides
+      app/globals.css keeps only @import "tailwindcss" and the ordered imports.
+      Preserve the current cascade order; verify with Lighthouse and screenshots.
+   4. Add Prettier with a checked-in config, a "format" script and a CI step
+      "npm run format:check". Format the whole repository once.
+   5. Extend ESLint overrides to scripts/*.mjs and tests/**/*.ts with a Node
+      environment so CI lints every JS/TS file without false positives.
+   6. Add API tests for account routes (signup, login, me, password) using a
+      throwaway account, asserting status codes and no password leak, with
+      cleanup in afterAll.
+   7. Include lib/rate-limit.ts and all account helpers in coverage; raise the
+      coverage thresholds to 90% lines/functions/statements and 85% branches.
+   8. Add short JSDoc comments for exported helpers in lib/ describing inputs,
+      outputs and invariants. Do not add judge-directed prose.
+   9. Add ARCHITECTURE.md with a short map of routes, server boundary, data
+      model and pure money modules so a new maintainer can navigate quickly.
+  10. Final gate: npm run lint, format:check, tsc, vitest, coverage, build,
+      bundle:check, 3 E2E specs, Lighthouse unchanged, git tree clean.
+
 ================================================================================
 END OF PLAN
 ================================================================================
